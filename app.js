@@ -1945,3 +1945,73 @@ function setupEventListeners() {
     }
   });
 }
+
+// 18. Layout Adjustment Event Listeners & Presets
+function setupSliders() {
+  const sliders = [
+    'choScaleX', 'choScaleY', 'choOffsetX', 'choOffsetY',
+    'jungScaleX', 'jungScaleY', 'jungOffsetX', 'jungOffsetY',
+    'jongScaleX', 'jongScaleY', 'jongOffsetX', 'jongOffsetY',
+    'letterSpacing'
+  ];
+  
+  sliders.forEach(id => {
+    const slider = document.getElementById(id);
+    const valDisp = document.getElementById(id + 'Val');
+    
+    if (slider && valDisp) {
+      slider.value = layoutSettings[id];
+      valDisp.textContent = formatSliderVal(id, layoutSettings[id]);
+      
+      slider.addEventListener('input', () => {
+        layoutSettings[id] = parseFloat(slider.value);
+        valDisp.textContent = formatSliderVal(id, layoutSettings[id]);
+        setPresetActive('custom');
+        generatePreviewFont();
+      });
+    }
+  });
+}
+
+function formatSliderVal(id, val) {
+  if (id.includes('Scale')) return Math.round(val * 100) + '%';
+  return val > 0 ? '+' + val : val;
+}
+
+function setupPresetButtons() {
+  const presets = ['gothic', 'cute', 'handwriting'];
+  presets.forEach(p => {
+    const btn = document.getElementById('btnPreset_' + p);
+    if (btn) {
+      btn.addEventListener('click', () => {
+        applyPreset(p);
+      });
+    }
+  });
+}
+
+function applyPreset(presetName) {
+  activePreset = presetName;
+  layoutSettings = { ...PRESETS[presetName] };
+  setPresetActive(presetName);
+  
+  Object.keys(layoutSettings).forEach(id => {
+    if (id === 'name') return;
+    const slider = document.getElementById(id);
+    const valDisp = document.getElementById(id + 'Val');
+    if (slider && valDisp) {
+      slider.value = layoutSettings[id];
+      valDisp.textContent = formatSliderVal(id, layoutSettings[id]);
+    }
+  });
+  
+  generatePreviewFont();
+}
+
+function setPresetActive(presetName) {
+  activePreset = presetName;
+  document.querySelectorAll('.btn-preset').forEach(btn => btn.classList.remove('active'));
+  const activeBtn = document.getElementById('btnPreset_' + presetName);
+  if (activeBtn) activeBtn.classList.add('active');
+}
+
