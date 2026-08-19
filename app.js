@@ -1,4 +1,4 @@
-// JamoCraft 2.0 JavaScript - Core Engine
+// 모두의 폰트 생성기 2.0 JavaScript - Core Engine
 
 // 1. Default Stroke Database for 24 Basic Hangeul Letters (512x512 coordinate space)
 const DEFAULT_STROKES = {
@@ -110,24 +110,48 @@ const TEMPLATE_PAGE1_CHARS = [
   "구","누","두","루","무","부","수","우","주","추","쿠","투","푸","후",
   "그","느","드","르","므","브","스","으","즈","츠","크","트","프","흐",
   "기","니"
-]; // Page 1 Hangeul (72 characters)
+];
 
 const TEMPLATE_PAGE2_CHARS = [
   "A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
   "a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z",
   "0","1","2","3","4","5","6","7","8","9",
   "@","#","$","%","^","&","*","(",")","₩"
-]; // Page 2 Alphanumeric & Symbols (72 characters)
+];
 
-const TEMPLATE_CHARS = [...TEMPLATE_PAGE1_CHARS, ...TEMPLATE_PAGE2_CHARS]; // Total 144 characters from A4 sheets
+const TEMPLATE_CHARS = [...TEMPLATE_PAGE1_CHARS, ...TEMPLATE_PAGE2_CHARS]; // Total 144 characters from PDF grid
 
 const ADDITIONAL_CHARS = [
   "디","리","미","비","시","이","지","치","키","티","피","히"
-]; // 12 additional characters not on the template to complete the 156 set
+]; // 12 additional characters to complete 156 set
 
 const ALL_CHARS = [...TEMPLATE_CHARS, ...ADDITIONAL_CHARS]; // Full 156 characters set
 
-// 2. Global State
+// Jamo Extraction Reference Map (dynamic extracting Jamos from template grid)
+const JAMO_MAP = {
+  'ㄱ': { vert: '가', horiz: '그' },
+  'ㄴ': { vert: '나', horiz: '느' },
+  'ㄷ': { vert: '다', horiz: '드' },
+  'ㄹ': { vert: '라', horiz: '르' },
+  'ㅁ': { vert: '마', horiz: '므' },
+  'ㅂ': { vert: '바', horiz: '브' },
+  'ㅅ': { vert: '사', horiz: '스' },
+  'ㅇ': { vert: '아', horiz: '으' },
+  'ㅈ': { vert: '자', horiz: '즈' },
+  'ㅊ': { vert: '차', horiz: '흐' }, // fallbacks or direct mappings
+  'ㅋ': { vert: '카', horiz: '크' },
+  'ㅌ': { vert: '타', horiz: '트' },
+  'ㅍ': { vert: '파', horiz: '프' },
+  'ㅎ': { vert: '하', horiz: '흐' },
+  'ㅏ': { ref: '아', part: 'right' },
+  'ㅓ': { ref: '어', part: 'right' },
+  'ㅗ': { ref: '오', part: 'bottom' },
+  'ㅜ': { ref: '우', part: 'bottom' },
+  'ㅡ': { ref: '으', part: 'bottom' },
+  'ㅣ': { ref: '이', part: 'right' }
+};
+
+// Global State
 let drawings = {}; // Key: character, Value: { type: 'strokes'|'svg', data: [...]|'...' }
 let activeChar = 'ㄱ';
 let activeCategory = 'consonants';
@@ -173,28 +197,8 @@ const PRESETS = {
     name: '사용자 지정'
   }
 };
-let activePreset = 'gothic';
-let layoutSettings = { ...PRESETS.gothic };
-
-// Hangeul syllable table constants
-const CHOSEONG = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
-const JUNGSEONG = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'];
-const JONGSEONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
-
-// Compatibility Jamo characters block mapping
-const COMPAT_JAMO_MAP = {
-  0x3131: 'ㄱ', 0x3132: 'ㄲ', 0x3133: 'ㄳ', 0x3134: 'ㄴ', 0x3135: 'ㄵ', 0x3136: 'ㄶ', 0x3137: 'ㄷ', 0x3138: 'ㄸ',
-  0x3139: 'ㄹ', 0x313A: 'ㄺ', 0x313B: 'ㄻ', 0x313C: 'ㄼ', 0x313D: 'ㄽ', 0x313E: 'ㄾ', 0x313F: 'ㄿ', 0x3140: 'ㅀ',
-  0x3141: 'ㅁ', 0x3142: 'ㅂ', 0x3143: 'ㅃ', 0x3144: 'ㅄ', 0x3145: 'ㅅ', 0x3146: 'ㅆ', 0x3147: 'ㅇ', 0x3148: 'ㅈ',
-  0x3149: 'ㅉ', 0x314A: 'ㅊ', 0x314B: 'ㅋ', 0x314C: 'ㅌ', 0x314D: 'ㅍ', 0x314E: 'ㅎ',
-  0x314F: 'ㅏ', 0x3150: 'ㅐ', 0x3151: 'ㅑ', 0x3152: 'ㅒ', 0x3153: 'ㅓ', 0x3154: 'ㅔ', 0x3155: 'ㅕ', 0x3156: 'ㅖ',
-  0x3157: 'ㅗ', 0x3158: 'ㅘ', 0x3159: 'ㅙ', 0x315A: 'ㅚ', 0x315B: 'ㅛ', 0x315C: 'ㅜ', 0x315D: 'ㅝ', 0x315E: 'ㅞ',
-  0x315F: 'ㅟ', 0x3160: 'ㅠ', 0x3161: 'ㅡ', 0x3162: 'ㅢ', 0x3163: 'ㅣ'
-};
-
-// Basic 24 letters lists
-const BASIC_CONSONANTS = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
-const BASIC_VOWELS = ['ㅏ', 'ㅑ', 'ㅓ', 'ㅕ', 'ㅗ', 'ㅛ', 'ㅜ', 'ㅠ', 'ㅡ', 'ㅣ'];
+let activePreset = 'handwriting'; // Default preset: handwriting (자연스러운 손글씨)
+let layoutSettings = { ...PRESETS.handwriting };
 
 // DOM elements
 let drawCanvas, guideCanvas, gridCanvas;
@@ -218,8 +222,8 @@ window.addEventListener('DOMContentLoaded', () => {
   renderGraphemeGrid();
   setupEventListeners();
   
-  // Synthesize initial preview
-  generatePreviewFont();
+  // Apply preset default
+  applyPreset('handwriting');
 });
 
 function initDOM() {
@@ -252,7 +256,7 @@ function loadOpenCV() {
   script.onload = () => {
     window.cv.onRuntimeInitialized = () => {
       cvLoaded = true;
-      statusIndicator.textContent = "OpenCV.js 로드 완료 (스캔 가능)";
+      statusIndicator.textContent = "OpenCV.js 모듈 로드 완료 (스캔 가능)";
       statusIndicator.className = "status-indicator ready";
       logStatus("OpenCV.js 로딩 완료. 스캔할 템플릿 사진을 업로드해 주세요.");
     };
@@ -271,7 +275,7 @@ function loadSavedDrawings() {
     const saved = localStorage.getItem('jamocraft2_drawings');
     if (saved) {
       const parsed = JSON.parse(saved);
-      // Migrate older v1 format (which was raw array of strokes)
+      // Migrate older formats
       Object.keys(parsed).forEach(key => {
         if (Array.isArray(parsed[key])) {
           drawings[key] = { type: 'strokes', data: parsed[key] };
@@ -446,31 +450,12 @@ function renderGraphemeGrid() {
     const thumb = document.createElement('div');
     thumb.className = 'character-thumbnail';
     if (d && d.type === 'svg' && d.data) {
-      // scanned SVG path rendering
       thumb.innerHTML = `<svg viewBox="0 0 512 512"><path d="${d.data}"/></svg>`;
     } else if (d && d.type === 'strokes' && d.data.length > 0) {
-      // drawn strokes rendering
-      let pathD = "";
-      d.data.forEach(stroke => {
-        if (stroke.length > 0) {
-          pathD += `M ${stroke[0][0]} ${stroke[0][1]} `;
-          for (let i = 1; i < stroke.length; i++) {
-            pathD += `L ${stroke[i][0]} ${stroke[i][1]} `;
-          }
-        }
-      });
+      let pathD = strokeToSVGPathString(d.data);
       thumb.innerHTML = `<svg viewBox="0 0 512 512"><path d="${pathD}"/></svg>`;
     } else if (DEFAULT_STROKES[char]) {
-      // default strokes rendering
-      let pathD = "";
-      DEFAULT_STROKES[char].forEach(stroke => {
-        if (stroke.length > 0) {
-          pathD += `M ${stroke[0][0]} ${stroke[0][1]} `;
-          for (let i = 1; i < stroke.length; i++) {
-            pathD += `L ${stroke[i][0]} ${stroke[i][1]} `;
-          }
-        }
-      });
+      let pathD = strokeToSVGPathString(DEFAULT_STROKES[char]);
       thumb.innerHTML = `<svg viewBox="0 0 512 512"><path d="${pathD}" style="stroke:rgba(255,255,255,0.06);"/></svg>`;
     }
     
@@ -527,8 +512,6 @@ function setupTabControls() {
     tabDraw.classList.add('active');
     tabUpload.classList.remove('active');
     appContainer.className = 'app-container mode-draw';
-    
-    // Refresh grid thumbnails/cards when tab changes
     renderGraphemeGrid();
   });
 }
@@ -583,7 +566,6 @@ function processTemplateImage(imageElement, pageNum) {
     let wRatio = rect.width / imgW;
     let hRatio = rect.height / imgH;
     
-    // Filter solid black square markers in corners
     if (wRatio > 0.015 && wRatio < 0.08 &&
         hRatio > 0.015 && hRatio < 0.08 &&
         aspect > 0.7 && aspect < 1.35) {
@@ -658,33 +640,22 @@ function processTemplateImage(imageElement, pageNum) {
   document.getElementById('pagePreviewLabel').textContent = `Page ${pageNum} 보정 완료`;
   logStatus("원근 왜곡 보정 성공! 각 그리드 셀 자소 분할 및 실시간 추출 시작...");
   
-  // Cleanup CV Mats
   src.delete(); gray.delete(); thresh.delete(); contours.delete(); hierarchy.delete();
   srcPts.delete(); dstPts.delete(); M.delete(); warped.delete();
   
   // 5. Grid Slicing (9 rows x 8 cols = 72 cells)
   const xCoords = [141, 416, 691, 966, 1241, 1516, 1791, 2066];
   const yCoords = [281, 626, 971, 1316, 1661, 2006, 2351, 2695, 3041];
-  const cellW = 274;
-  const cellH = 344;
-  
-  // Inner crop offset to completely avoid borders and printed character labels:
-  // Outer cell = 274 x 344
-  // Inner cell = 234 x 254 (Crop X: 20px padding left/right, Crop Y: 70px top, 20px bottom)
-  const padX = 20;
-  const padY = 70;
   const cropW = 234;
   const cropH = 254;
-  
-  const wCtx = warpedCanvas.getContext('2d');
+  const padX = 20;
+  const padY = 70;
   
   const gridEl = document.getElementById('slicedCellsGrid');
   gridEl.innerHTML = ''; // Clear previous thumbs
   
-  let cellCount = 0;
   const pageChars = pageNum === 1 ? TEMPLATE_PAGE1_CHARS : TEMPLATE_PAGE2_CHARS;
   
-  // Run tracing sequentially using setTimeout to keep browser UI active and draw thumbs
   function sliceAndTraceCell(r, c) {
     const idx = r * 8 + c;
     if (idx >= 72) {
@@ -698,16 +669,13 @@ function processTemplateImage(imageElement, pageNum) {
     const x = xCoords[c];
     const y = yCoords[r];
     
-    // Create temp canvas for binarizing
     const tempCanvas = document.createElement('canvas');
     tempCanvas.width = cropW;
     tempCanvas.height = cropH;
     const tempCtx = tempCanvas.getContext('2d');
     
-    // Draw cropped inner cell area
     tempCtx.drawImage(warpedCanvas, x + padX, y + padY, cropW, cropH, 0, 0, cropW, cropH);
     
-    // Binarize pixels (remove grey noise, paper texture, shadows)
     const imgData = tempCtx.getImageData(0, 0, cropW, cropH);
     const data = imgData.data;
     for (let i = 0; i < data.length; i += 4) {
@@ -720,7 +688,6 @@ function processTemplateImage(imageElement, pageNum) {
     }
     tempCtx.putImageData(imgData, 0, 0);
     
-    // Vectorize in-browser using ImageTracer.js
     const tracerOptions = {
       ltres: 1.0,
       qtres: 1.0,
@@ -732,7 +699,6 @@ function processTemplateImage(imageElement, pageNum) {
     
     const svgStr = ImageTracer.imagedataToSVG(imgData, tracerOptions);
     
-    // Extract parsed SVG d attributes
     const domParser = new DOMParser();
     const doc = domParser.parseFromString(svgStr, "image/svg+xml");
     const paths = doc.querySelectorAll("path");
@@ -742,15 +708,12 @@ function processTemplateImage(imageElement, pageNum) {
     });
     
     if (combinedD.trim().length > 0) {
-      // Scale from crop coordinates (234 x 254) to canvas coordinates (512 x 512)
       const scaledD = scaleTracedPath(combinedD, cropW, cropH);
       drawings[char] = { type: 'svg', data: scaledD };
     } else {
-      // Empty box, clear slot
       delete drawings[char];
     }
     
-    // Add thumbnail canvas in tray
     const thumbCanvas = document.createElement('canvas');
     thumbCanvas.width = 46;
     thumbCanvas.height = 50;
@@ -763,23 +726,19 @@ function processTemplateImage(imageElement, pageNum) {
     thumbDiv.appendChild(thumbCanvas);
     gridEl.appendChild(thumbDiv);
     
-    // Schedule next cell
     const nextR = Math.floor((idx + 1) / 8);
     const nextC = (idx + 1) % 8;
     setTimeout(() => sliceAndTraceCell(nextR, nextC), 1);
   }
   
-  // Start slicing cell (0, 0)
   setTimeout(() => sliceAndTraceCell(0, 0), 10);
 }
 
-// Scale cell vectors (234x254) to fits canvas coordinates (512x512) centered
 function scaleTracedPath(dString, imgW, imgH) {
   const regex = /([MLQZCSHVI])\s*([^MLQZCSHVI]*)/gi;
   let result = "";
   let match;
   
-  // Map coordinates to center region of 512x512 canvas (size 400x400, padded by 56)
   const tx = (x) => ((x / imgW) * 400 + 56);
   const ty = (y) => ((y / imgH) * 400 + 56);
   
@@ -811,13 +770,11 @@ function openDrawingModal(char) {
   activeChar = char;
   activeCategory = BASIC_CONSONANTS.includes(char) ? 'consonant' : (BASIC_VOWELS.includes(char) ? 'vowel' : 'custom');
   
-  // Clear modal local undo/redo history
   undoStack = [];
   redoStack = [];
   
   document.getElementById('modalCharTitle').textContent = `'${char}' 드로잉 패드`;
   
-  // Modal text description
   let descText = "마우스나 터치펜으로 획을 그려 글꼴을 디자인하세요.";
   if (drawings[char] && drawings[char].type === 'svg') {
     descText = "⚠️ 템플릿 스캔으로 생성된 자소입니다. 지우거나 획을 추가하여 교정할 수 있습니다.";
@@ -834,17 +791,132 @@ function openDrawingModal(char) {
 
 function closeDrawingModal() {
   drawingModal.classList.remove('active');
-  renderGraphemeGrid(); // Refresh grid view
+  renderGraphemeGrid();
 }
 
-function updateWorkspaceInfo() {
-  chIndicator.textContent = activeChar;
-  brushSlider.value = brushSize;
-  brushVal.textContent = brushSize + 'px';
-  drawCtx.lineWidth = brushSize;
+// 10. Dynamic Jamo Extraction Algorithm
+function extractPart(drawing, partType) {
+  if (!drawing) return null;
+  
+  if (drawing.type === 'strokes') {
+    const filteredStrokes = drawing.data.filter(stroke => {
+      if (stroke.length === 0) return false;
+      let sumX = 0;
+      let sumY = 0;
+      stroke.forEach(p => { sumX += p[0]; sumY += p[1]; });
+      const cx = sumX / stroke.length;
+      const cy = sumY / stroke.length;
+      
+      if (partType === 'left') return cx < 250;
+      if (partType === 'right') return cx >= 242;
+      if (partType === 'top') return cy < 250;
+      if (partType === 'bottom') return cy >= 242;
+      return true;
+    });
+    return { type: 'strokes', data: filteredStrokes };
+  } else if (drawing.type === 'svg' && drawing.data) {
+    const regex = /([MLQZCSHVI])\s*([^MLQZCSHVI]*)/gi;
+    let match;
+    let subpaths = [];
+    let currentPath = "";
+    
+    while ((match = regex.exec(drawing.data)) !== null) {
+      const cmd = match[1];
+      currentPath += cmd + " " + match[2] + " ";
+      if (cmd.toUpperCase() === 'Z') {
+        subpaths.push(currentPath);
+        currentPath = "";
+      }
+    }
+    if (currentPath.trim()) subpaths.push(currentPath);
+    
+    const filteredPaths = subpaths.filter(p => {
+      const coordRegex = /[-+]?[0-9]*\.?[0-9]+/g;
+      const coords = p.match(coordRegex);
+      if (!coords) return false;
+      
+      let sumX = 0;
+      let sumY = 0;
+      let countX = 0;
+      let countY = 0;
+      
+      for (let i = 0; i < coords.length; i++) {
+        const val = parseFloat(coords[i]);
+        if (i % 2 === 0) {
+          sumX += val;
+          countX++;
+        } else {
+          sumY += val;
+          countY++;
+        }
+      }
+      
+      const cx = countX > 0 ? sumX / countX : 256;
+      const cy = countY > 0 ? sumY / countY : 256;
+      
+      if (partType === 'left') return cx < 250;
+      if (partType === 'right') return cx >= 242;
+      if (partType === 'top') return cy < 250;
+      if (partType === 'bottom') return cy >= 242;
+      return true;
+    });
+    
+    return { type: 'svg', data: filteredPaths.join(" ") };
+  }
+  
+  return null;
 }
 
-// 10. Stroke coordinates transformations (Composition)
+function centerComponent(component, partType) {
+  let dx = 0;
+  let dy = 0;
+  
+  if (partType === 'left') dx = 100;    // Shift left consonant right to center
+  if (partType === 'right') dx = -100;  // Shift right vowel left to center
+  if (partType === 'top') dy = 100;     // Shift top consonant down to center
+  if (partType === 'bottom') dy = -100; // Shift bottom vowel up to center
+  
+  if (component.type === 'strokes') {
+    const shifted = transformStrokes(component.data, 1.0, 1.0, dx, dy);
+    return { type: 'strokes', data: shifted };
+  } else {
+    const shifted = transformSVGPath(component.data, 1.0, 1.0, dx, dy);
+    return { type: 'svg', data: shifted };
+  }
+}
+
+function getDynamicJamo(jamo, role) {
+  const mapping = JAMO_MAP[jamo];
+  if (!mapping) {
+    return getCompositeDrawing(jamo);
+  }
+  
+  if (BASIC_CONSONANTS.includes(jamo)) {
+    const refChar = role === 'cho-vert' ? mapping.vert : mapping.horiz;
+    const refDrawing = drawings[refChar];
+    if (refDrawing) {
+      const part = role === 'cho-vert' ? 'left' : 'top';
+      const extracted = extractPart(refDrawing, part);
+      if (extracted && (extracted.type === 'svg' ? extracted.data.trim() : extracted.data.length) > 0) {
+        return centerComponent(extracted, part);
+      }
+    }
+  } else if (BASIC_VOWELS.includes(jamo)) {
+    const refChar = mapping.ref;
+    const refDrawing = drawings[refChar];
+    if (refDrawing) {
+      const extracted = extractPart(refDrawing, mapping.part);
+      if (extracted && (extracted.type === 'svg' ? extracted.data.trim() : extracted.data.length) > 0) {
+        return centerComponent(extracted, mapping.part);
+      }
+    }
+  }
+  
+  // Default strokes fallback
+  return { type: 'strokes', data: DEFAULT_STROKES[jamo] || [] };
+}
+
+// 11. Stroke coordinates transformations
 function transformStrokes(strokes, scaleX, scaleY, offsetX, offsetY) {
   return strokes.map(stroke => 
     stroke.map(p => [
@@ -887,43 +959,35 @@ function transformSVGPath(dString, scaleX, scaleY, offsetX, offsetY) {
   return result;
 }
 
-// Fetch drawing state model or fallbacks
+// Fetch drawing state model or basic fallbacks
 function getGraphemeDrawing(char) {
   if (drawings[char]) {
     return drawings[char];
   }
-  
-  // Basic Hangeul letters default strokes fallback
   if (DEFAULT_STROKES[char]) {
     return { type: 'strokes', data: DEFAULT_STROKES[char] };
   }
-  
-  // English, digits, symbols fallbacks (generate from text canvas on-the-fly)
   if (ALL_CHARS.includes(char) && char.length === 1) {
     const systemSVG = getDefaultGlyphPath(char);
     if (systemSVG) {
       return { type: 'svg', data: systemSVG };
     }
   }
-  
   return { type: 'strokes', data: [] };
 }
 
-// Synthesize compound Hangeul characters drawing models
+// Synthesize compound drawings
 function getCompositeDrawing(char) {
-  // Standalone characters
   if (BASIC_CONSONANTS.includes(char) || BASIC_VOWELS.includes(char) || !TEMPLATE_CHARS.includes(char)) {
     return getGraphemeDrawing(char);
   }
   
-  // Double consonants
   if (char === 'ㄲ') return composeDoubleConsonant('ㄱ');
   if (char === 'ㄸ') return composeDoubleConsonant('ㄷ');
   if (char === 'ㅃ') return composeDoubleConsonant('ㅂ');
   if (char === 'ㅆ') return composeDoubleConsonant('ㅅ');
   if (char === 'ㅉ') return composeDoubleConsonant('ㅈ');
   
-  // Compound vowels
   if (char === 'ㅐ') return composeCompoundVowel('ㅏ', 'ㅣ', 0.5, 0.4, 280);
   if (char === 'ㅒ') return composeCompoundVowel('ㅑ', 'ㅣ', 0.5, 0.4, 280);
   if (char === 'ㅔ') return composeCompoundVowel('ㅓ', 'ㅣ', 0.45, 0.4, 280);
@@ -932,13 +996,11 @@ function getCompositeDrawing(char) {
   if (char === 'ㅟ') return composeCompoundVowel('ㅜ', 'ㅣ', 0.5, 0.4, 260);
   if (char === 'ㅢ') return composeCompoundVowel('ㅡ', 'ㅣ', 0.55, 0.4, 280);
   
-  // Combined overlapping vowels
   if (char === 'ㅘ') return composeOverlapVowels('ㅗ', 'ㅏ');
   if (char === 'ㅙ') return composeOverlapVowels('ㅗ', 'ㅐ');
   if (char === 'ㅝ') return composeOverlapVowels('ㅜ', 'ㅓ');
   if (char === 'ㅞ') return composeOverlapVowels('ㅜ', 'ㅔ');
   
-  // Double final consonants (Jongseong)
   if (char === 'ㄳ') return composeDoubleJongseongs('ㄱ', 'ㅅ');
   if (char === 'ㄵ') return composeDoubleJongseongs('ㄴ', 'ㅈ');
   if (char === 'ㄶ') return composeDoubleJongseongs('ㄴ', 'ㅎ');
@@ -954,80 +1016,6 @@ function getCompositeDrawing(char) {
   return getGraphemeDrawing(char);
 }
 
-// Composition Helpers supporting both SVG and Strokes:
-function composeDoubleConsonant(baseChar) {
-  const base = getGraphemeDrawing(baseChar);
-  if (base.type === 'strokes') {
-    const left = transformStrokes(base.data, 0.45, 0.95, 20, 10);
-    const right = transformStrokes(base.data, 0.45, 0.95, 260, 10);
-    return { type: 'strokes', data: [...left, ...right] };
-  } else {
-    const left = transformSVGPath(base.data, 0.45, 0.95, -110, 10);
-    const right = transformSVGPath(base.data, 0.45, 0.95, 110, 10);
-    return { type: 'svg', data: left + " " + right };
-  }
-}
-
-function composeCompoundVowel(leftChar, rightChar, leftScale, rightScale, rightOffset) {
-  const left = getGraphemeDrawing(leftChar);
-  const right = getGraphemeDrawing(rightChar);
-  
-  if (left.type === 'strokes' && right.type === 'strokes') {
-    const lSt = transformStrokes(left.data, leftScale, 1.0, 10, 0);
-    const rSt = transformStrokes(right.data, rightScale, 1.0, rightOffset, 0);
-    return { type: 'strokes', data: [...lSt, ...rSt] };
-  } else {
-    // Treat as SVG path
-    const lPath = left.type === 'svg' ? left.data : strokeToSVGPathString(left.data);
-    const rPath = right.type === 'svg' ? right.data : strokeToSVGPathString(right.data);
-    
-    // Center translations
-    const lOffset = (10 + (256 * leftScale)) - 256;
-    const rOffset = (rightOffset + (256 * rightScale)) - 256;
-    
-    const lTr = transformSVGPath(lPath, leftScale, 1.0, lOffset, 0);
-    const rTr = transformSVGPath(rPath, rightScale, 1.0, rOffset, 0);
-    return { type: 'svg', data: lTr + " " + rTr };
-  }
-}
-
-function composeOverlapVowels(horizChar, vertChar) {
-  const horiz = getGraphemeDrawing(horizChar);
-  const vert = getGraphemeDrawing(vertChar);
-  
-  if (horiz.type === 'strokes' && vert.type === 'strokes') {
-    const hSt = transformStrokes(horiz.data, 0.45, 0.45, 10, 240);
-    const vSt = transformStrokes(vert.data, 0.45, 0.95, 256, 10);
-    return { type: 'strokes', data: [...hSt, ...vSt] };
-  } else {
-    const hPath = horiz.type === 'svg' ? horiz.data : strokeToSVGPathString(horiz.data);
-    const vPath = vert.type === 'svg' ? vert.data : strokeToSVGPathString(vert.data);
-    
-    const hTr = transformSVGPath(hPath, 0.45, 0.45, -130, 110);
-    const vTr = transformSVGPath(vPath, 0.45, 0.95, 110, 10);
-    return { type: 'svg', data: hTr + " " + vTr };
-  }
-}
-
-function composeDoubleJongseongs(leftChar, rightChar) {
-  const left = getGraphemeDrawing(leftChar);
-  const right = getGraphemeDrawing(rightChar);
-  
-  if (left.type === 'strokes' && right.type === 'strokes') {
-    const lSt = transformStrokes(left.data, 0.45, 0.9, 10, 25);
-    const rSt = transformStrokes(right.data, 0.45, 0.9, 270, 25);
-    return { type: 'strokes', data: [...lSt, ...rSt] };
-  } else {
-    const lPath = left.type === 'svg' ? left.data : strokeToSVGPathString(left.data);
-    const rPath = right.type === 'svg' ? right.data : strokeToSVGPathString(right.data);
-    
-    const lTr = transformSVGPath(lPath, 0.45, 0.9, -120, 25);
-    const rTr = transformSVGPath(rPath, 0.45, 0.9, 120, 25);
-    return { type: 'svg', data: lTr + " " + rTr };
-  }
-}
-
-// Convert drawn strokes to temporary SVG path representation for composition mixing
 function strokeToSVGPathString(strokes) {
   let pathD = "";
   strokes.forEach(stroke => {
@@ -1041,7 +1029,6 @@ function strokeToSVGPathString(strokes) {
   return pathD;
 }
 
-// Render dynamic default fallback SVG path for english/symbols
 function getDefaultGlyphPath(char) {
   const tempCanvas = document.createElement('canvas');
   tempCanvas.width = 256;
@@ -1055,7 +1042,6 @@ function getDefaultGlyphPath(char) {
   tempCtx.textBaseline = 'middle';
   tempCtx.fillText(char, 128, 128);
   
-  // Binarize
   const imgData = tempCtx.getImageData(0, 0, 256, 256);
   const data = imgData.data;
   for (let i = 0; i < data.length; i += 4) {
@@ -1067,7 +1053,6 @@ function getDefaultGlyphPath(char) {
     data[i+3] = 255;
   }
   
-  // Trace to SVG
   const svgStr = ImageTracer.imagedataToSVG(imgData, {
     ltres: 1.0,
     qtres: 1.0,
@@ -1087,18 +1072,18 @@ function getDefaultGlyphPath(char) {
   return "";
 }
 
-// 11. Syllable Layout & Assembly Engine (Cho + Jung + Jong)
+// 12. Syllable Layout & Assembly Engine (Cho + Jung + Jong)
 function assembleSyllableDrawing(cho, jung, jong) {
-  const choDraw = getCompositeDrawing(cho);
-  const jungDraw = getCompositeDrawing(jung);
-  const jongDraw = jong ? getCompositeDrawing(jong) : null;
-  
   const vIndex = JUNGSEONG.indexOf(jung);
   const hasJong = !!jong;
   
-  // Determine layout type (1 to 6)
   const isVertical = [0, 1, 2, 3, 4, 5, 6, 7, 20].includes(vIndex);
   const isHorizontal = [8, 12, 13, 17, 18].includes(vIndex);
+  
+  // Extract Jamo components dynamically
+  const choDraw = getDynamicJamo(cho, isVertical ? 'cho-vert' : 'cho-horiz');
+  const jungDraw = getDynamicJamo(jung, 'jung');
+  const jongDraw = jong ? getDynamicJamo(jong, 'jong') : null;
   
   let layoutType = 1;
   if (hasJong) {
@@ -1130,7 +1115,6 @@ function assembleSyllableDrawing(cho, jung, jong) {
       const trans = transformStrokes(drawObj.data, scaleX, scaleY, offsetX, offsetY);
       composedPaths.push({ type: 'strokes', data: trans });
     } else {
-      // Calculate offset shifts relative to 512x512 space center
       const offX = (offsetX + (256 * scaleX)) - 256;
       const offY = (offsetY + (256 * scaleY)) - 256;
       const trans = transformSVGPath(drawObj.data, scaleX, scaleY, offX, offY);
@@ -1157,34 +1141,36 @@ function assembleSyllableDrawing(cho, jung, jong) {
     case 4: // Cho + Vertical Vowel + Jong (e.g. 각)
       addComponent(choDraw, cSX * 0.45, cSY * 0.55, cOX + 20, cOY + 10);
       addComponent(jungDraw, vSX * 0.45, vSY * 0.65, vOX + 256, vOY + 0);
-      addComponent(jongDraw, tSX * 0.7, tSY * 0.35, tOX + 76, tOY + 320);
+      // Fixed Jongseong vertical scale and offset (tSY * 0.45, Y offset: 290)
+      addComponent(jongDraw, tSX * 0.7, tSY * 0.45, tOX + 76, tOY + 290);
       break;
       
     case 5: // Cho + Horizontal Vowel + Jong (e.g. 곡)
-      addComponent(choDraw, cSX * 0.65, cSY * 0.4, cOX + 90, cOY + 10);
-      addComponent(jungDraw, vSX * 0.75, vSY * 0.3, vOX + 64, vOY + 200);
-      addComponent(jongDraw, tSX * 0.65, tSY * 0.3, tOX + 90, tOY + 340);
+      addComponent(choDraw, cSX * 0.65, cSY * 0.45, cOX + 90, cOY + 10);
+      addComponent(jungDraw, vSX * 0.75, vSY * 0.45, vOX + 64, vOY + 190);
+      // Fixed Jongseong (tSY * 0.45, Y offset: 300)
+      addComponent(jongDraw, tSX * 0.65, tSY * 0.45, tOX + 90, tOY + 300);
       break;
       
     case 6: // Cho + Combined Vowel + Jong (e.g. 관)
-      addComponent(choDraw, cSX * 0.45, cSY * 0.4, cOX + 20, cOY + 10);
+      addComponent(choDraw, cSX * 0.45, cSY * 0.45, cOX + 20, cOY + 10);
       addComponent(jungDraw, vSX * 0.8, vSY * 0.6, vOX + 50, vOY + 10);
-      addComponent(jongDraw, tSX * 0.6, tSY * 0.3, tOX + 100, tOY + 340);
+      // Fixed Jongseong (tSY * 0.45, Y offset: 300)
+      addComponent(jongDraw, tSX * 0.6, tSY * 0.45, tOX + 100, tOY + 300);
       break;
   }
   
   return composedPaths;
 }
 
-// 12. Path Compilation & Vector Scaling Utilities
+// 13. Path Compilation & Vector Scaling Utilities
 function parseAndScaleSVGPath(dString) {
   const path = new opentype.Path();
   const regex = /([MLQZCSHVI])\s*([^MLQZCSHVI]*)/gi;
   let match;
   
-  // Transform coordinates from 512x512 Canvas space to 1000x1000 Font space
   const tx = (x) => ((x / 512) * 800 + 100);
-  const ty = (y) => ((1.0 - y / 512) * 800 - 100); // base shift down
+  const ty = (y) => ((1.0 - y / 512) * 800 - 100);
   
   while ((match = regex.exec(dString)) !== null) {
     const cmd = match[1].toUpperCase();
@@ -1283,7 +1269,7 @@ function strokeToPath(points, fontRadius) {
   return path;
 }
 
-// Convert composed drawings components lists to OpenType path outline
+// Convert composed components lists to OpenType path outline
 function buildOutlinePath(composedPaths, fontRadius) {
   const combinedPath = new opentype.Path();
   
@@ -1302,7 +1288,7 @@ function buildOutlinePath(composedPaths, fontRadius) {
   return combinedPath;
 }
 
-// 13. Fast Preview Font Generator (Dynamic typing feedback)
+// 14. Fast Preview Font Generator
 function generatePreviewFont() {
   const previewText = previewTextarea.value + "다람쥐헌쳇바퀴에타고파동해물과백두산이마르고닳도록강남스타일ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ@#$%&";
   const uniqueChars = new Set();
@@ -1320,7 +1306,6 @@ function generatePreviewFont() {
   
   const glyphsList = [];
   
-  // A. Add .notdef
   const notdefPath = new opentype.Path();
   notdefPath.moveTo(100, -100);
   notdefPath.lineTo(100, 700);
@@ -1332,14 +1317,12 @@ function generatePreviewFont() {
     name: '.notdef', unicode: 0, advanceWidth: 1000, path: notdefPath
   }));
   
-  // Font rendering configurations
   const fontRadius = (brushSize / 2) * (800 / 512);
   const widthSpacing = 1000 + (layoutSettings.letterSpacing || 0);
   
-  // B. Add compatibility Jamos & Standalone template characters
   uniqueChars.forEach(char => {
     const code = char.charCodeAt(0);
-    if (code >= 0xAC00 && code <= 0xD7A3) return; // Syllable handled below
+    if (code >= 0xAC00 && code <= 0xD7A3) return;
     
     let pathObj;
     if (COMPAT_JAMO_MAP[code]) {
@@ -1361,7 +1344,6 @@ function generatePreviewFont() {
     }
   });
   
-  // C. Add compound Hangeul syllable glyphs
   uniqueChars.forEach(char => {
     const code = char.charCodeAt(0);
     if (code < 0xAC00 || code > 0xD7A3) return;
@@ -1424,7 +1406,7 @@ function generatePreviewFont() {
   }
 }
 
-// 14. Full TTF Font Compiler (11,172 Syllables + Alphanumerics/Symbols)
+// 15. Full TTF Font Compiler
 function compileFontProcess() {
   const btnGen = document.getElementById('btnGenerate');
   const btnDown = document.getElementById('btnDownload');
@@ -1438,7 +1420,6 @@ function compileFontProcess() {
   const totalSyllables = 11172;
   const glyphsList = [];
   
-  // A. Add .notdef
   const notdefPath = new opentype.Path();
   notdefPath.moveTo(100, -100);
   notdefPath.lineTo(100, 700);
@@ -1453,15 +1434,10 @@ function compileFontProcess() {
   const fontRadius = (brushSize / 2) * (800 / 512);
   const widthSpacing = 1000 + (layoutSettings.letterSpacing || 0);
   
-  // B. Add English, Digits, Symbols, and Jamos base set (156 characters + Jamo keys)
   const baseCodes = new Set();
-  
-  // Add compatibility jamo mappings first
   Object.keys(COMPAT_JAMO_MAP).forEach(code => {
     baseCodes.add(parseInt(code));
   });
-  
-  // Add 156 characters ASCII codes
   ALL_CHARS.forEach(char => {
     baseCodes.add(char.charCodeAt(0));
   });
@@ -1489,7 +1465,7 @@ function compileFontProcess() {
   let currentIdx = 0;
   
   function compileChunk() {
-    const chunkSize = 1200; // Compile in chunks to avoid freezing browser window
+    const chunkSize = 1200;
     const end = Math.min(currentIdx + chunkSize, totalSyllables);
     
     for (; currentIdx < end; currentIdx++) {
@@ -1545,10 +1521,9 @@ function finalizeFontCompilation(glyphsList) {
         glyphs: glyphsList
       });
       
-      statusText.textContent = '글꼴 패키징 빌드 성공!';
-      progressFill.style.backgroundColor = '#10b981'; // Success Green
+      statusText.textContent = '폰트 생성이 완료되었습니다!';
+      progressFill.style.backgroundColor = '#10b981';
       
-      // Inject to preview styles
       const buffer = compiledFont.toArrayBuffer();
       const blob = new Blob([buffer], { type: 'font/opentype' });
       if (fontBlobUrl) URL.revokeObjectURL(fontBlobUrl);
@@ -1563,7 +1538,6 @@ function finalizeFontCompilation(glyphsList) {
       `;
       previewOutput.style.fontFamily = "'JamoCraftFont', sans-serif";
       
-      // Re-enable actions
       document.getElementById('btnGenerate').disabled = false;
       document.getElementById('btnDownload').disabled = false;
       
@@ -1575,82 +1549,135 @@ function finalizeFontCompilation(glyphsList) {
       }, 3000);
       
     } catch (err) {
-      console.error("Font compile error:", err);
+      console.error(err);
       statusText.textContent = '컴파일 중 에러 발생: ' + err.message;
       document.getElementById('btnGenerate').disabled = false;
     }
   }, 100);
 }
 
-// 15. Setup View Event Listeners
-function setupSliders() {
-  const sliders = [
-    'choScaleX', 'choScaleY', 'choOffsetX', 'choOffsetY',
-    'jungScaleX', 'jungScaleY', 'jungOffsetX', 'jungOffsetY',
-    'jongScaleX', 'jongScaleY', 'jongOffsetX', 'jongOffsetY',
-    'letterSpacing'
-  ];
+// 16. PDF Template Generator (Print document)
+function exportDrawingsToPDF() {
+  const container = document.getElementById('printTemplateContainer');
+  container.innerHTML = ''; // clear previous
   
-  sliders.forEach(id => {
-    const slider = document.getElementById(id);
-    const valDisp = document.getElementById(id + 'Val');
+  // Page 1: Page 1 characters
+  const page1 = document.createElement('div');
+  page1.className = 'print-page';
+  page1.innerHTML = `
+    <div class="print-marker tl"></div>
+    <div class="print-marker tr"></div>
+    <div class="print-marker bl"></div>
+    <div class="print-marker br"></div>
+    <div class="print-header">모두의 폰트 생성기 - 손글씨 제작 템플릿 (1/2 페이지)</div>
+    <div class="print-footer">저작권 © 창순기획. All rights reserved.</div>
+  `;
+  
+  const grid1 = document.createElement('div');
+  grid1.className = 'print-grid';
+  
+  TEMPLATE_PAGE1_CHARS.forEach((char, idx) => {
+    const cell = document.createElement('div');
+    cell.className = 'print-cell';
     
-    slider.value = layoutSettings[id];
-    valDisp.textContent = formatSliderVal(id, layoutSettings[id]);
+    const label = document.createElement('div');
+    label.className = 'print-cell-label';
+    label.textContent = `${String(idx+1).padStart(3, '0')}: ${char}`;
+    cell.appendChild(label);
     
-    slider.addEventListener('input', () => {
-      layoutSettings[id] = parseFloat(slider.value);
-      valDisp.textContent = formatSliderVal(id, layoutSettings[id]);
-      setPresetActive('custom');
-      generatePreviewFont();
-    });
-  });
-}
-
-function formatSliderVal(id, val) {
-  if (id.includes('Scale')) return Math.round(val * 100) + '%';
-  return val > 0 ? '+' + val : val;
-}
-
-function setupPresetButtons() {
-  const presets = ['gothic', 'cute', 'handwriting'];
-  presets.forEach(p => {
-    const btn = document.getElementById('btnPreset_' + p);
-    if (btn) {
-      btn.addEventListener('click', () => {
-        applyPreset(p);
-      });
+    // Render drawing if exists
+    const d = drawings[char];
+    if (d) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 512 512");
+      svg.className = "print-cell-svg";
+      
+      let pathD = "";
+      if (d.type === 'svg' && d.data) {
+        pathD = d.data;
+      } else if (d.type === 'strokes' && d.data.length > 0) {
+        pathD = strokeToSVGPathString(d.data);
+      }
+      
+      if (pathD) {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", pathD);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "#000000");
+        path.setAttribute("stroke-width", "16");
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        svg.appendChild(path);
+        cell.appendChild(svg);
+      }
     }
+    
+    grid1.appendChild(cell);
   });
-}
-
-function applyPreset(presetName) {
-  activePreset = presetName;
-  layoutSettings = { ...PRESETS[presetName] };
-  setPresetActive(presetName);
+  page1.appendChild(grid1);
+  container.appendChild(page1);
   
-  Object.keys(layoutSettings).forEach(id => {
-    if (id === 'name') return;
-    const slider = document.getElementById(id);
-    const valDisp = document.getElementById(id + 'Val');
-    if (slider && valDisp) {
-      slider.value = layoutSettings[id];
-      valDisp.textContent = formatSliderVal(id, layoutSettings[id]);
+  // Page 2: Page 2 characters
+  const page2 = document.createElement('div');
+  page2.className = 'print-page';
+  page2.innerHTML = `
+    <div class="print-marker tl"></div>
+    <div class="print-marker tr"></div>
+    <div class="print-marker bl"></div>
+    <div class="print-marker br"></div>
+    <div class="print-header">모두의 폰트 생성기 - 손글씨 제작 템플릿 (2/2 페이지)</div>
+    <div class="print-footer">저작권 © 창순기획. All rights reserved.</div>
+  `;
+  
+  const grid2 = document.createElement('div');
+  grid2.className = 'print-grid';
+  
+  TEMPLATE_PAGE2_CHARS.forEach((char, idx) => {
+    const cell = document.createElement('div');
+    cell.className = 'print-cell';
+    
+    const label = document.createElement('div');
+    label.className = 'print-cell-label';
+    label.textContent = `${String(idx+73).padStart(3, '0')}: ${char}`;
+    cell.appendChild(label);
+    
+    const d = drawings[char];
+    if (d) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 512 512");
+      svg.className = "print-cell-svg";
+      
+      let pathD = "";
+      if (d.type === 'svg' && d.data) {
+        pathD = d.data;
+      } else if (d.type === 'strokes' && d.data.length > 0) {
+        pathD = strokeToSVGPathString(d.data);
+      }
+      
+      if (pathD) {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", pathD);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "#000000");
+        path.setAttribute("stroke-width", "16");
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        svg.appendChild(path);
+        cell.appendChild(svg);
+      }
     }
+    
+    grid2.appendChild(cell);
   });
+  page2.appendChild(grid2);
+  container.appendChild(page2);
   
-  generatePreviewFont();
+  // Trigger window print dialog
+  window.print();
 }
 
-function setPresetActive(presetName) {
-  activePreset = presetName;
-  document.querySelectorAll('.btn-preset').forEach(btn => btn.classList.remove('active'));
-  const activeBtn = document.getElementById('btnPreset_' + presetName);
-  if (activeBtn) activeBtn.classList.add('active');
-}
-
+// 17. Setup UI Event Listeners
 function setupEventListeners() {
-  // Modal drawing workspace drag and drop canvas events
   const getCoordinates = (e) => {
     const rect = drawCanvas.getBoundingClientRect();
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
@@ -1669,16 +1696,15 @@ function setupEventListeners() {
     drawCtx.beginPath();
     drawCtx.moveTo(currentStroke[0][0], currentStroke[0][1]);
     
-    // Save history backup
     const d = drawings[activeChar];
     if (d && d.type === 'strokes') {
       undoStack.push(JSON.parse(JSON.stringify(d.data)));
     } else if (d && d.type === 'svg') {
-      undoStack.push(d.data); // save string
+      undoStack.push(d.data);
     } else {
       undoStack.push([]);
     }
-    redoStack = []; // Clear redo stack on new action
+    redoStack = [];
   };
   
   const draw = (e) => {
@@ -1700,11 +1726,9 @@ function setupEventListeners() {
     if (currentStroke.length > 0) {
       const d = drawings[activeChar];
       if (d && d.type === 'svg') {
-        // Append stroke to existing SVG path
         const newPath = strokeToSVGPathString(currentStroke);
         drawings[activeChar].data = (d.data + " " + newPath).trim();
       } else {
-        // Strokes representation
         if (!drawings[activeChar] || drawings[activeChar].type !== 'strokes') {
           drawings[activeChar] = { type: 'strokes', data: [] };
         }
@@ -1726,7 +1750,6 @@ function setupEventListeners() {
   drawCanvas.addEventListener('touchmove', draw, { passive: false });
   window.addEventListener('touchend', stopDrawing);
   
-  // Toolbar buttons inside modal
   document.getElementById('btnClear').addEventListener('click', () => {
     if (confirm('현재 그림을 모두 지우시겠습니까?')) {
       const d = drawings[activeChar];
@@ -1801,7 +1824,6 @@ function setupEventListeners() {
       if (guideData) {
         drawings[activeChar] = { type: 'strokes', data: JSON.parse(JSON.stringify(guideData)) };
       } else {
-        // Fallback for English/Symbols: load the system font path
         const sysSVG = getDefaultGlyphPath(activeChar);
         drawings[activeChar] = { type: 'svg', data: sysSVG };
       }
@@ -1813,7 +1835,6 @@ function setupEventListeners() {
     }
   });
   
-  // Toggles
   const onionSkinChk = document.getElementById('onionSkinChk');
   onionSkinChk.addEventListener('change', () => {
     onionSkinEnabled = onionSkinChk.checked;
@@ -1826,7 +1847,6 @@ function setupEventListeners() {
     renderGrid();
   });
   
-  // Brush size
   brushSlider.addEventListener('input', () => {
     brushSize = parseInt(brushSlider.value);
     brushVal.textContent = brushSize + 'px';
@@ -1835,12 +1855,10 @@ function setupEventListeners() {
     renderOnionSkin();
   });
   
-  // Modal buttons
   document.getElementById('btnModalClose').addEventListener('click', closeDrawingModal);
   document.getElementById('btnModalCancel').addEventListener('click', closeDrawingModal);
   document.getElementById('btnModalSave').addEventListener('click', closeDrawingModal);
   
-  // File Upload Handlers (Page 1 and Page 2)
   document.getElementById('uploadPage1').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -1867,7 +1885,6 @@ function setupEventListeners() {
     }
   });
   
-  // Generate & Download Actions
   document.getElementById('btnGenerate').addEventListener('click', compileFontProcess);
   
   document.getElementById('btnDownload').addEventListener('click', () => {
@@ -1877,7 +1894,7 @@ function setupEventListeners() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `JamoCraft2_${activePreset}_${new Date().toISOString().slice(0, 10)}.ttf`;
+      a.download = `모두의폰트생성기_${activePreset}_${new Date().toISOString().slice(0, 10)}.ttf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1885,11 +1902,13 @@ function setupEventListeners() {
     }
   });
   
+  // PDF download click listener
+  document.getElementById('btnDownloadPdf').addEventListener('click', exportDrawingsToPDF);
+  
   previewTextarea.addEventListener('input', () => {
     previewOutput.textContent = previewTextarea.value;
   });
   
-  // Modal Keyboard Shortcuts
   window.addEventListener('keydown', (e) => {
     if (!drawingModal.classList.contains('active')) return;
     if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;

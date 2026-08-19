@@ -19,7 +19,7 @@
   <!-- Header Bar -->
   <header>
     <div class="logo-container">
-      <div class="logo-icon">J</div>
+      <div class="logo-icon">M</div>
       <div class="logo-text">
         <h1>모두의 폰트 생성기</h1>
         <p>Dynamic Korean Font Creator</p>
@@ -34,9 +34,9 @@
 
     <div class="preset-container">
       <span class="preset-label">폰트 레이아웃 프리셋:</span>
-      <button id="btnPreset_gothic" class="btn-preset active">단정한 고딕</button>
+      <button id="btnPreset_gothic" class="btn-preset">단정한 고딕</button>
       <button id="btnPreset_cute" class="btn-preset">귀여운 스타일</button>
-      <button id="btnPreset_handwriting" class="btn-preset">자연스러운 손글씨</button>
+      <button id="btnPreset_handwriting" class="btn-preset active">자연스러운 손글씨</button>
     </div>
   </header>
 
@@ -117,12 +117,17 @@
           <div class="grid-header">
             <div>
               <h2 class="view-title">전체 156자 글자 목록 그리드</h2>
-              <p class="view-subtitle">타일을 클릭하면 드로잉 패드가 팝업되어 마우스 또는 스타일러스 펜으로 직접 그릴 수 있습니다.</p>
+              <p class="view-subtitle">타일을 클릭하면 드로잉 패드가 팝업되어 직접 그리거나 편집할 수 있습니다.</p>
             </div>
-            <div class="grid-stats">
-              <span class="stat-badge scanned">스캔 완료: <strong id="statScannedCount">0</strong>자</span>
-              <span class="stat-badge drawn">웹 그리기: <strong id="statDrawnCount">0</strong>자</span>
-              <span class="stat-badge default">가이드 대체: <strong id="statDefaultCount">156</strong>자</span>
+            <div class="grid-actions-wrapper" style="display: flex; align-items: center; gap: 1rem;">
+              <button id="btnDownloadPdf" class="btn-sidebar-action download-btn" style="width: auto; min-width: 210px; margin: 0; padding: 0.5rem 1rem; font-size: 0.85rem; height: 38px;">
+                📄 내 글씨 템플릿 PDF 내보내기
+              </button>
+              <div class="grid-stats">
+                <span class="stat-badge scanned">스캔 완료: <strong id="statScannedCount">0</strong>자</span>
+                <span class="stat-badge drawn">웹 그리기: <strong id="statDrawnCount">0</strong>자</span>
+                <span class="stat-badge default">가이드 대체: <strong id="statDefaultCount">156</strong>자</span>
+              </div>
             </div>
           </div>
 
@@ -402,6 +407,14 @@ Hello 모두의 폰트 생성기! !?@#$%&</textarea>
 
     </div>
   </div>
+
+  <!-- Footer copyright bar -->
+  <footer class="app-footer">
+    <p>저작권 © 창순기획. All rights reserved.</p>
+  </footer>
+
+  <!-- ================= HIDDEN PRINT TEMPLATE FOR PDF DOWNLOAD ================= -->
+  <div id="printTemplateContainer" class="print-only"></div>
 
   <script src="app.js"></script>
 </body>
