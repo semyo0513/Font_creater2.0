@@ -1,0 +1,11 @@
+*.pyc
+datasets/
+experiments/
+.DS_Store
+.idea/
+.image/
+.binary/
+*.jpg
+._*
+docs/webapp-reference/
+docs/template_page_*.png
