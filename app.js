@@ -802,35 +802,120 @@ function processTemplateImage(imageElement, pageNum) {
   setTimeout(() => sliceAndTraceCell(0, 0), 10);
 }
 
-function scaleTracedPath(dString, imgW, imgH) {
-  const regex = /([MLQZCSHVI])\s*([^MLQZCSHVI]*)/gi;
-  let result = "";
-  let match;
+// Robust SVG Path Tokenizer & Normalizer Engine
+function getSVGPathNormalizedSubpaths(dString) {
+  if (!dString || typeof dString !== 'string') return [];
   
+  const tokenRegex = /([a-df-z])|([-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?)/gi;
+  const tokens = [];
+  let m;
+  while ((m = tokenRegex.exec(dString)) !== null) {
+    if (m[1]) {
+      tokens.push(m[1]);
+    } else if (m[2]) {
+      const val = parseFloat(m[2]);
+      if (!isNaN(val)) tokens.push(val);
+    }
+  }
+  
+  let i = 0;
+  let curX = 0, curY = 0;
+  let startX = 0, startY = 0;
+  let currentCmd = '';
+  
+  const subpaths = [];
+  let currentSubpath = [];
+  
+  while (i < tokens.length) {
+    let token = tokens[i];
+    if (typeof token === 'string') {
+      currentCmd = token;
+      i++;
+    } else {
+      if (!currentCmd) { i++; continue; }
+      if (currentCmd === 'M') currentCmd = 'L';
+      else if (currentCmd === 'm') currentCmd = 'l';
+    }
+    
+    const isRel = currentCmd === currentCmd.toLowerCase();
+    const cmd = currentCmd.toUpperCase();
+    
+    if (cmd === 'M') {
+      if (i + 1 >= tokens.length || typeof tokens[i] !== 'number' || typeof tokens[i+1] !== 'number') break;
+      let x = tokens[i++];
+      let y = tokens[i++];
+      if (isRel) { x += curX; y += curY; }
+      curX = x; curY = y;
+      startX = x; startY = y;
+      
+      if (currentSubpath.length > 0) {
+        subpaths.push(currentSubpath);
+        currentSubpath = [];
+      }
+      currentSubpath.push({ type: 'M', x, y });
+    } else if (cmd === 'L') {
+      if (i + 1 >= tokens.length || typeof tokens[i] !== 'number' || typeof tokens[i+1] !== 'number') break;
+      let x = tokens[i++];
+      let y = tokens[i++];
+      if (isRel) { x += curX; y += curY; }
+      curX = x; curY = y;
+      currentSubpath.push({ type: 'L', x, y });
+    } else if (cmd === 'H') {
+      if (i >= tokens.length || typeof tokens[i] !== 'number') break;
+      let x = tokens[i++];
+      if (isRel) x += curX;
+      curX = x;
+      currentSubpath.push({ type: 'L', x: curX, y: curY });
+    } else if (cmd === 'V') {
+      if (i >= tokens.length || typeof tokens[i] !== 'number') break;
+      let y = tokens[i++];
+      if (isRel) y += curY;
+      curY = y;
+      currentSubpath.push({ type: 'L', x: curX, y: curY });
+    } else if (cmd === 'Q') {
+      if (i + 3 >= tokens.length || typeof tokens[i] !== 'number') break;
+      let x1 = tokens[i++], y1 = tokens[i++], x = tokens[i++], y = tokens[i++];
+      if (isRel) { x1 += curX; y1 += curY; x += curX; y += curY; }
+      curX = x; curY = y;
+      currentSubpath.push({ type: 'Q', x1, y1, x, y });
+    } else if (cmd === 'C') {
+      if (i + 5 >= tokens.length || typeof tokens[i] !== 'number') break;
+      let x1 = tokens[i++], y1 = tokens[i++], x2 = tokens[i++], y2 = tokens[i++], x = tokens[i++], y = tokens[i++];
+      if (isRel) { x1 += curX; y1 += curY; x2 += curX; y2 += curY; x += curX; y += curY; }
+      curX = x; curY = y;
+      currentSubpath.push({ type: 'C', x1, y1, x2, y2, x, y });
+    } else if (cmd === 'Z') {
+      curX = startX; curY = startY;
+      currentSubpath.push({ type: 'Z' });
+    } else {
+      i++;
+    }
+  }
+  
+  if (currentSubpath.length > 0) {
+    subpaths.push(currentSubpath);
+  }
+  
+  return subpaths;
+}
+
+function scaleTracedPath(dString, imgW, imgH) {
+  if (!dString) return "";
+  const subpaths = getSVGPathNormalizedSubpaths(dString);
   const tx = (x) => ((x / imgW) * 400 + 56);
   const ty = (y) => ((y / imgH) * 400 + 56);
   
-  const transformCoords = (coords) => {
-    let transformed = [];
-    for (let i = 0; i < coords.length; i += 2) {
-      if (i + 1 < coords.length) {
-        transformed.push(tx(coords[i]).toFixed(1), ty(coords[i+1]).toFixed(1));
-      }
-    }
-    return transformed.join(" ");
-  };
-  
-  while ((match = regex.exec(dString)) !== null) {
-    const cmd = match[1];
-    const args = match[2].trim().split(/[\s,]+/).map(Number);
-    
-    if (cmd.toUpperCase() === 'Z') {
-      result += "Z ";
-    } else {
-      result += cmd + " " + transformCoords(args) + " ";
-    }
-  }
-  return result;
+  let result = "";
+  subpaths.forEach(sub => {
+    sub.forEach(cmd => {
+      if (cmd.type === 'M') result += `M ${tx(cmd.x).toFixed(1)} ${ty(cmd.y).toFixed(1)} `;
+      else if (cmd.type === 'L') result += `L ${tx(cmd.x).toFixed(1)} ${ty(cmd.y).toFixed(1)} `;
+      else if (cmd.type === 'Q') result += `Q ${tx(cmd.x1).toFixed(1)} ${ty(cmd.y1).toFixed(1)} ${tx(cmd.x).toFixed(1)} ${ty(cmd.y).toFixed(1)} `;
+      else if (cmd.type === 'C') result += `C ${tx(cmd.x1).toFixed(1)} ${ty(cmd.y1).toFixed(1)} ${tx(cmd.x2).toFixed(1)} ${ty(cmd.y2).toFixed(1)} ${tx(cmd.x).toFixed(1)} ${ty(cmd.y).toFixed(1)} `;
+      else if (cmd.type === 'Z') result += "Z ";
+    });
+  });
+  return result.trim();
 }
 
 // Drawing Modal Overlay Controller
@@ -868,7 +953,7 @@ function extractPart(drawing, partType) {
   
   if (drawing.type === 'strokes') {
     const filteredStrokes = drawing.data.filter(stroke => {
-      if (stroke.length === 0) return false;
+      if (!stroke || stroke.length === 0) return false;
       let sumX = 0;
       let sumY = 0;
       stroke.forEach(p => { sumX += p[0]; sumY += p[1]; });
@@ -883,44 +968,17 @@ function extractPart(drawing, partType) {
     });
     return { type: 'strokes', data: filteredStrokes };
   } else if (drawing.type === 'svg' && drawing.data) {
-    const regex = /([MLQZCSHVI])\s*([^MLQZCSHVI]*)/gi;
-    let match;
-    let subpaths = [];
-    let currentPath = "";
-    
-    while ((match = regex.exec(drawing.data)) !== null) {
-      const cmd = match[1];
-      currentPath += cmd + " " + match[2] + " ";
-      if (cmd.toUpperCase() === 'Z') {
-        subpaths.push(currentPath);
-        currentPath = "";
-      }
-    }
-    if (currentPath.trim()) subpaths.push(currentPath);
-    
-    const filteredPaths = subpaths.filter(p => {
-      const coordRegex = /[-+]?[0-9]*\.?[0-9]+/g;
-      const coords = p.match(coordRegex);
-      if (!coords) return false;
-      
-      let sumX = 0;
-      let sumY = 0;
-      let countX = 0;
-      let countY = 0;
-      
-      for (let i = 0; i < coords.length; i++) {
-        const val = parseFloat(coords[i]);
-        if (i % 2 === 0) {
-          sumX += val;
-          countX++;
-        } else {
-          sumY += val;
-          countY++;
+    const subpaths = getSVGPathNormalizedSubpaths(drawing.data);
+    const filteredSubpaths = subpaths.filter(sub => {
+      let sumX = 0, sumY = 0, count = 0;
+      sub.forEach(cmd => {
+        if (cmd.x !== undefined && cmd.y !== undefined) {
+          sumX += cmd.x; sumY += cmd.y; count++;
         }
-      }
-      
-      const cx = countX > 0 ? sumX / countX : 256;
-      const cy = countY > 0 ? sumY / countY : 256;
+      });
+      if (count === 0) return false;
+      const cx = sumX / count;
+      const cy = sumY / count;
       
       if (partType === 'left') return cx < 250;
       if (partType === 'right') return cx >= 242;
@@ -929,7 +987,18 @@ function extractPart(drawing, partType) {
       return true;
     });
     
-    return { type: 'svg', data: filteredPaths.join(" ") };
+    let result = "";
+    filteredSubpaths.forEach(sub => {
+      sub.forEach(cmd => {
+        if (cmd.type === 'M') result += `M ${cmd.x.toFixed(1)} ${cmd.y.toFixed(1)} `;
+        else if (cmd.type === 'L') result += `L ${cmd.x.toFixed(1)} ${cmd.y.toFixed(1)} `;
+        else if (cmd.type === 'Q') result += `Q ${cmd.x1.toFixed(1)} ${cmd.y1.toFixed(1)} ${cmd.x.toFixed(1)} ${cmd.y.toFixed(1)} `;
+        else if (cmd.type === 'C') result += `C ${cmd.x1.toFixed(1)} ${cmd.y1.toFixed(1)} ${cmd.x2.toFixed(1)} ${cmd.y2.toFixed(1)} ${cmd.x.toFixed(1)} ${cmd.y.toFixed(1)} `;
+        else if (cmd.type === 'Z') result += "Z ";
+      });
+    });
+    
+    return { type: 'svg', data: result.trim() };
   }
   
   return null;
@@ -1008,35 +1077,22 @@ function transformStrokes(strokes, scaleX, scaleY, offsetX, offsetY) {
 
 // Transform SVG Path in 512x512 space (scaled relative to center)
 function transformSVGPath(dString, scaleX, scaleY, offsetX, offsetY) {
-  const regex = /([MLQZCSHVI])\s*([^MLQZCSHVI]*)/gi;
+  if (!dString) return "";
+  const subpaths = getSVGPathNormalizedSubpaths(dString);
+  const tx = (x) => ((x - 256) * scaleX + 256 + offsetX);
+  const ty = (y) => ((y - 256) * scaleY + 256 + offsetY);
+  
   let result = "";
-  let match;
-  
-  const transformCoords = (coords) => {
-    let transformed = [];
-    for (let i = 0; i < coords.length; i += 2) {
-      if (i + 1 < coords.length) {
-        const x = coords[i];
-        const y = coords[i+1];
-        const tx = (x - 256) * scaleX + 256 + offsetX;
-        const ty = (y - 256) * scaleY + 256 + offsetY;
-        transformed.push(tx.toFixed(1), ty.toFixed(1));
-      }
-    }
-    return transformed.join(" ");
-  };
-  
-  while ((match = regex.exec(dString)) !== null) {
-    const cmd = match[1];
-    const args = match[2].trim().split(/[\s,]+/).map(Number);
-    
-    if (cmd.toUpperCase() === 'Z') {
-      result += "Z ";
-    } else {
-      result += cmd + " " + transformCoords(args) + " ";
-    }
-  }
-  return result;
+  subpaths.forEach(sub => {
+    sub.forEach(cmd => {
+      if (cmd.type === 'M') result += `M ${tx(cmd.x).toFixed(1)} ${ty(cmd.y).toFixed(1)} `;
+      else if (cmd.type === 'L') result += `L ${tx(cmd.x).toFixed(1)} ${ty(cmd.y).toFixed(1)} `;
+      else if (cmd.type === 'Q') result += `Q ${tx(cmd.x1).toFixed(1)} ${ty(cmd.y1).toFixed(1)} ${tx(cmd.x).toFixed(1)} ${ty(cmd.y).toFixed(1)} `;
+      else if (cmd.type === 'C') result += `C ${tx(cmd.x1).toFixed(1)} ${ty(cmd.y1).toFixed(1)} ${tx(cmd.x2).toFixed(1)} ${ty(cmd.y2).toFixed(1)} ${tx(cmd.x).toFixed(1)} ${ty(cmd.y).toFixed(1)} `;
+      else if (cmd.type === 'Z') result += "Z ";
+    });
+  });
+  return result.trim();
 }
 
 // Fetch drawing state model or basic fallbacks
@@ -1250,34 +1306,22 @@ function assembleSyllableDrawing(cho, jung, jong) {
 // Path Compilation & Vector Scaling Utilities
 function parseAndScaleSVGPath(dString) {
   const path = new opentype.Path();
-  const regex = /([MLQZCSHVI])\s*([^MLQZCSHVI]*)/gi;
-  let match;
+  if (!dString) return path;
   
+  const subpaths = getSVGPathNormalizedSubpaths(dString);
   const tx = (x) => ((x / 512) * 800 + 100);
   const ty = (y) => ((1.0 - y / 512) * 800 - 100);
   
-  while ((match = regex.exec(dString)) !== null) {
-    const cmd = match[1].toUpperCase();
-    const args = match[2].trim().split(/[\s,]+/).map(Number);
-    
-    switch (cmd) {
-      case 'M':
-        if (args.length >= 2) path.moveTo(tx(args[0]), ty(args[1]));
-        break;
-      case 'L':
-        if (args.length >= 2) path.lineTo(tx(args[0]), ty(args[1]));
-        break;
-      case 'Q':
-        if (args.length >= 4) path.quadraticCurveTo(tx(args[0]), ty(args[1]), tx(args[2]), ty(args[3]));
-        break;
-      case 'C':
-        if (args.length >= 6) path.bezierCurveTo(tx(args[0]), ty(args[1]), tx(args[2]), ty(args[3]), tx(args[4]), ty(args[5]));
-        break;
-      case 'Z':
-        path.close();
-        break;
-    }
-  }
+  subpaths.forEach(sub => {
+    sub.forEach(cmd => {
+      if (cmd.type === 'M') path.moveTo(tx(cmd.x), ty(cmd.y));
+      else if (cmd.type === 'L') path.lineTo(tx(cmd.x), ty(cmd.y));
+      else if (cmd.type === 'Q') path.quadraticCurveTo(tx(cmd.x1), ty(cmd.y1), tx(cmd.x), ty(cmd.y));
+      else if (cmd.type === 'C') path.bezierCurveTo(tx(cmd.x1), ty(cmd.y1), tx(cmd.x2), ty(cmd.y2), tx(cmd.x), ty(cmd.y));
+      else if (cmd.type === 'Z') path.close();
+    });
+  });
+  
   return path;
 }
 
@@ -1632,7 +1676,13 @@ function finalizeFontCompilation(glyphsList) {
       if (fontBlobUrl) URL.revokeObjectURL(fontBlobUrl);
       fontBlobUrl = URL.createObjectURL(blob);
       
-      const style = document.getElementById('preview-font-style');
+      let style = document.getElementById('preview-font-style');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'preview-font-style';
+        document.head.appendChild(style);
+      }
+      
       style.innerHTML = `
         @font-face {
           font-family: 'JamoCraftFont';
@@ -1640,6 +1690,18 @@ function finalizeFontCompilation(glyphsList) {
         }
       `;
       previewOutput.style.fontFamily = "'JamoCraftFont', sans-serif";
+      
+      if (window.FontFace && document.fonts) {
+        try {
+          const fontFace = new FontFace('JamoCraftFont', buffer);
+          fontFace.load().then(loadedFont => {
+            document.fonts.add(loadedFont);
+            previewOutput.style.fontFamily = "'JamoCraftFont', sans-serif";
+          }).catch(e => console.warn('FontFace load error:', e));
+        } catch (e) {
+          console.warn('FontFace construct error:', e);
+        }
+      }
       
       document.getElementById('btnGenerate').disabled = false;
       document.getElementById('btnDownload').disabled = false;
