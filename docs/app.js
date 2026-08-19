@@ -1,5 +1,19 @@
 // 모두의 폰트 생성기 2.0 JavaScript - Core Engine
 
+// Global error catcher for visual debugging
+window.onerror = function (message, source, lineno, colno, error) {
+  const errText = `[오류 발생] ${message} (줄: ${lineno}, 열: ${colno})`;
+  console.error(errText, error);
+  const logEl = document.getElementById('processingLog');
+  if (logEl) {
+    logEl.innerHTML += `<div style="color: #f87171; font-weight: bold; border: 1px solid rgba(248,113,113,0.5); padding: 8px; margin-top: 8px; border-radius: 6px; background: rgba(248,113,113,0.05); font-family: sans-serif;">${errText}</div>`;
+    logEl.scrollTop = logEl.scrollHeight;
+  } else {
+    alert(errText);
+  }
+  return false;
+};
+
 // 1. Default Stroke Database for 24 Basic Hangeul Letters (512x512 coordinate space)
 const DEFAULT_STROKES = {
   // Consonants (14)
@@ -1023,12 +1037,15 @@ function getCompositeDrawing(char) {
 }
 
 function strokeToSVGPathString(strokes) {
+  if (!Array.isArray(strokes)) return "";
   let pathD = "";
   strokes.forEach(stroke => {
-    if (stroke.length > 0) {
+    if (Array.isArray(stroke) && stroke.length > 0) {
       pathD += `M ${stroke[0][0]} ${stroke[0][1]} `;
       for (let i = 1; i < stroke.length; i++) {
-        pathD += `L ${stroke[i][0]} ${stroke[i][1]} `;
+        if (Array.isArray(stroke[i])) {
+          pathD += `L ${stroke[i][0]} ${stroke[i][1]} `;
+        }
       }
     }
   });
@@ -1601,7 +1618,7 @@ function exportDrawingsToPDF() {
       let pathD = "";
       if (d.type === 'svg' && d.data) {
         pathD = d.data;
-      } else if (d.type === 'strokes' && d.data.length > 0) {
+      } else if (d.type === 'strokes' && d.data && d.data.length > 0) {
         pathD = strokeToSVGPathString(d.data);
       }
       
@@ -1656,7 +1673,7 @@ function exportDrawingsToPDF() {
       let pathD = "";
       if (d.type === 'svg' && d.data) {
         pathD = d.data;
-      } else if (d.type === 'strokes' && d.data.length > 0) {
+      } else if (d.type === 'strokes' && d.data && d.data.length > 0) {
         pathD = strokeToSVGPathString(d.data);
       }
       
