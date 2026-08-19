@@ -451,7 +451,7 @@ function renderGraphemeGrid() {
     thumb.className = 'character-thumbnail';
     if (d && d.type === 'svg' && d.data) {
       thumb.innerHTML = `<svg viewBox="0 0 512 512"><path d="${d.data}"/></svg>`;
-    } else if (d && d.type === 'strokes' && d.data.length > 0) {
+    } else if (d && d.type === 'strokes' && d.data && d.data.length > 0) {
       let pathD = strokeToSVGPathString(d.data);
       thumb.innerHTML = `<svg viewBox="0 0 512 512"><path d="${pathD}"/></svg>`;
     } else if (DEFAULT_STROKES[char]) {
@@ -962,7 +962,13 @@ function transformSVGPath(dString, scaleX, scaleY, offsetX, offsetY) {
 // Fetch drawing state model or basic fallbacks
 function getGraphemeDrawing(char) {
   if (drawings[char]) {
-    return drawings[char];
+    let d = drawings[char];
+    if (Array.isArray(d)) {
+      d = { type: 'strokes', data: d };
+    }
+    if (d.type === 'strokes' && !d.data) d.data = [];
+    if (d.type === 'svg' && !d.data) d.data = "";
+    return d;
   }
   if (DEFAULT_STROKES[char]) {
     return { type: 'strokes', data: DEFAULT_STROKES[char] };
