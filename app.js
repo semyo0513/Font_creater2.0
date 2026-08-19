@@ -757,10 +757,10 @@ function processTemplateImage(imageElement, pageNum) {
     tempCtx.putImageData(imgData, 0, 0);
     
     const tracerOptions = {
-      ltres: 1.0,
-      qtres: 1.0,
-      strokewidth: 0.5,
-      pathomit: 8,
+      ltres: 2.5,
+      qtres: 2.5,
+      strokewidth: 1.0,
+      pathomit: 32,
       pal: [{r:0,g:0,b:0,a:255},{r:255,g:255,b:255,a:255}],
       linefilter: true
     };
@@ -1143,10 +1143,10 @@ function getDefaultGlyphPath(char) {
   }
   
   const svgStr = ImageTracer.imagedataToSVG(imgData, {
-    ltres: 1.0,
-    qtres: 1.0,
-    strokewidth: 0.5,
-    pathomit: 8,
+    ltres: 2.5,
+    qtres: 2.5,
+    strokewidth: 1.0,
+    pathomit: 32,
     pal: [{r:0,g:0,b:0,a:255},{r:255,g:255,b:255,a:255}],
     linefilter: true
   });
@@ -1281,10 +1281,29 @@ function parseAndScaleSVGPath(dString) {
   return path;
 }
 
+function simplifyPoints(points, tolerance = 5) {
+  if (points.length <= 2) return points;
+  const result = [points[0]];
+  let prev = points[0];
+  for (let i = 1; i < points.length - 1; i++) {
+    const p = points[i];
+    const dx = p[0] - prev[0];
+    const dy = p[1] - prev[1];
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist >= tolerance) {
+      result.push(p);
+      prev = p;
+    }
+  }
+  result.push(points[points.length - 1]);
+  return result;
+}
+
 function strokeToPath(points, fontRadius) {
   if (points.length === 0) return null;
   
-  const fontPoints = points.map(p => {
+  const simplified = simplifyPoints(points, 5);
+  const fontPoints = simplified.map(p => {
     const fx = (p[0] / 512) * 800 + 100;
     const fy = (1.0 - p[1] / 512) * 800 - 100;
     return [fx, fy];
