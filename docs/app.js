@@ -116,59 +116,100 @@ const DEFAULT_STROKES = {
   ]
 };
 
-// Character Set Definitions (156 characters)
+// 2. Character Set Definitions matching template PDF (144 characters total)
 const TEMPLATE_PAGE1_CHARS = [
-  "가","나","다","라","마","바","사","아","자","차","카","타","파","하",
-  "거","너","더","러","머","버","서","어","저","처","커","터","퍼","허",
-  "고","노","도","로","모","보","소","오","조","초","코","토","포","호",
-  "구","누","두","루","무","부","수","우","주","추","쿠","투","푸","후",
-  "그","느","드","르","므","브","스","으","즈","츠","크","트","프","흐",
-  "기","니"
+  "가", "나", "다", "라", "마", "바", "사", "아", "자", "차", "카", "타", "파", "하", "까", "따", "빠", "싸", "짜",
+  "아", "애", "야", "얘", "어", "에", "여", "예", "오", "와", "왜", "외", "요", "우", "워", "웨", "위", "유", "으", "의", "이",
+  "각", "간", "갇", "갈", "갉", "갊", "갋", "갌", "갍", "갎", "갏", "감", "갑", "값", "갓", "갔", "강", "갖", "갗", "같", "갚", "갛", "개", "객", "갠", "갤",
+  ".", ",", "!", "?", "-", "~"
 ];
 
 const TEMPLATE_PAGE2_CHARS = [
   "A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
   "a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z",
   "0","1","2","3","4","5","6","7","8","9",
-  "@","#","$","%","^","&","*","(",")","₩"
+  "@", "#", "$", "%", "^", "&", "*", "(", ")", "₩"
 ];
 
 const TEMPLATE_CHARS = [...TEMPLATE_PAGE1_CHARS, ...TEMPLATE_PAGE2_CHARS]; // Total 144 characters from PDF grid
+const ALL_CHARS = [...TEMPLATE_CHARS]; // Fixed 144 characters set
 
-const ADDITIONAL_CHARS = [
-  "디","리","미","비","시","이","지","치","키","티","피","히"
-]; // 12 additional characters to complete 156 set
-
-const ALL_CHARS = [...TEMPLATE_CHARS, ...ADDITIONAL_CHARS]; // Full 156 characters set
-
-// Jamo Extraction Reference Map (dynamic extracting Jamos from template grid)
+// Jamo Extraction Reference Maps
 const JAMO_MAP = {
-  'ㄱ': { vert: '가', horiz: '그' },
-  'ㄴ': { vert: '나', horiz: '느' },
-  'ㄷ': { vert: '다', horiz: '드' },
-  'ㄹ': { vert: '라', horiz: '르' },
-  'ㅁ': { vert: '마', horiz: '므' },
-  'ㅂ': { vert: '바', horiz: '브' },
-  'ㅅ': { vert: '사', horiz: '스' },
-  'ㅇ': { vert: '아', horiz: '으' },
-  'ㅈ': { vert: '자', horiz: '즈' },
-  'ㅊ': { vert: '차', horiz: '흐' }, // fallbacks or direct mappings
-  'ㅋ': { vert: '카', horiz: '크' },
-  'ㅌ': { vert: '타', horiz: '트' },
-  'ㅍ': { vert: '파', horiz: '프' },
-  'ㅎ': { vert: '하', horiz: '흐' },
+  // Consonants (14) - extract from '가' series
+  'ㄱ': { ref: '가', part: 'left' },
+  'ㄴ': { ref: '나', part: 'left' },
+  'ㄷ': { ref: '다', part: 'left' },
+  'ㄹ': { ref: '라', part: 'left' },
+  'ㅁ': { ref: '마', part: 'left' },
+  'ㅂ': { ref: '바', part: 'left' },
+  'ㅅ': { ref: '사', part: 'left' },
+  'ㅇ': { ref: '아', part: 'left' },
+  'ㅈ': { ref: '자', part: 'left' },
+  'ㅊ': { ref: '차', part: 'left' },
+  'ㅋ': { ref: '카', part: 'left' },
+  'ㅌ': { ref: '타', part: 'left' },
+  'ㅍ': { ref: '파', part: 'left' },
+  'ㅎ': { ref: '하', part: 'left' },
+  
+  // Double consonants (5) - extract from '까' series
+  'ㄲ': { ref: '까', part: 'left' },
+  'ㄸ': { ref: '따', part: 'left' },
+  'ㅃ': { ref: '빠', part: 'left' },
+  'ㅆ': { ref: '싸', part: 'left' },
+  'ㅉ': { ref: '짜', part: 'left' },
+  
+  // Vowels - extract from '아' series (index 19~)
   'ㅏ': { ref: '아', part: 'right' },
   'ㅓ': { ref: '어', part: 'right' },
   'ㅗ': { ref: '오', part: 'bottom' },
   'ㅜ': { ref: '우', part: 'bottom' },
   'ㅡ': { ref: '으', part: 'bottom' },
-  'ㅣ': { ref: '이', part: 'right' }
+  'ㅣ': { ref: '이', part: 'right' },
+  
+  // Additional vowels directly drawn on template
+  'ㅐ': { ref: '애', part: 'right' },
+  'ㅑ': { ref: '야', part: 'right' },
+  'ㅒ': { ref: '얘', part: 'right' },
+  'ㅔ': { ref: '에', part: 'right' },
+  'ㅕ': { ref: '여', part: 'right' },
+  'ㅖ': { ref: '예', part: 'right' },
+  'ㅘ': { ref: '와', part: 'bottom' },
+  'ㅙ': { ref: '왜', part: 'bottom' },
+  'ㅚ': { ref: '외', part: 'bottom' },
+  'ㅛ': { ref: '요', part: 'bottom' },
+  'ㅝ': { ref: '워', part: 'bottom' },
+  'ㅞ': { ref: '웨', part: 'bottom' },
+  'ㅟ': { ref: '위', part: 'bottom' },
+  'ㅠ': { ref: '유', part: 'bottom' },
+  'ㅢ': { ref: '의', part: 'bottom' }
 };
+
+// Jongseong (final consonants) extraction mapping from cells 041-066
+const JONG_MAP = {
+  'ㄱ': '각', 'ㄴ': '간', 'ㄷ': '갇', 'ㄹ': '갈', 'ㄺ': '갉', 'ㄻ': '갊', 'ㄼ': '갋', 'ㄽ': '갌',
+  'ㄾ': '갍', 'ㄿ': '갎', 'ㅀ': '갏', 'ㅁ': '감', 'ㅂ': '갑', 'ㅄ': '값', 'ㅅ': '갓', 'ㅆ': '갔',
+  'ㅇ': '강', 'ㅈ': '갖', 'ㅊ': '갗', 'ㅌ': '같', 'ㅍ': '갚', 'ㅎ': '갛'
+};
+
+// Compatibility Jamo characters block mapping
+const COMPAT_JAMO_MAP = {
+  0x3131: 'ㄱ', 0x3132: 'ㄲ', 0x3133: 'ㄳ', 0x3134: 'ㄴ', 0x3135: 'ㄵ', 0x3136: 'ㄶ', 0x3137: 'ㄷ', 0x3138: 'ㄸ',
+  0x3139: 'ㄹ', 0x313A: 'ㄺ', 0x313B: 'ㄻ', 0x313C: 'ㄼ', 0x313D: 'ㄽ', 0x313E: 'ㄾ', 0x313F: 'ㄿ', 0x3140: 'ㅀ',
+  0x3141: 'ㅁ', 0x3142: 'ㅂ', 0x3143: 'ㅃ', 0x3144: 'ㅄ', 0x3145: 'ㅅ', 0x3146: 'ㅆ', 0x3147: 'ㅇ', 0x3148: 'ㅈ',
+  0x3149: 'ㅉ', 0x314A: 'ㅊ', 0x314B: 'ㅋ', 0x314C: 'ㅌ', 0x314D: 'ㅍ', 0x314E: 'ㅎ',
+  0x314F: 'ㅏ', 0x3150: 'ㅐ', 0x3151: 'ㅑ', 0x3152: 'ㅒ', 0x3153: 'ㅓ', 0x3154: 'ㅔ', 0x3155: 'ㅕ', 0x3156: 'ㅖ',
+  0x3157: 'ㅗ', 0x3158: 'ㅘ', 0x3159: 'ㅙ', 0x315A: 'ㅚ', 0x315B: 'ㅛ', 0x315C: 'ㅜ', 0x315D: 'ㅝ', 0x315E: 'ㅞ',
+  0x315F: 'ㅟ', 0x3160: 'ㅠ', 0x3161: 'ㅡ', 0x3162: 'ㅢ', 0x3163: 'ㅣ'
+};
+
+const BASIC_CONSONANTS = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+const BASIC_VOWELS = ['ㅏ', 'ㅑ', 'ㅓ', 'ㅕ', 'ㅗ', 'ㅛ', 'ㅜ', 'ㅠ', 'ㅡ', 'ㅣ'];
 
 // Global State
 let drawings = {}; // Key: character, Value: { type: 'strokes'|'svg', data: [...]|'...' }
-let activeChar = 'ㄱ';
-let activeCategory = 'consonants';
+let activeChar = '가';
+let activeCategory = 'custom';
 let isDrawing = false;
 let currentStroke = [];
 let brushSize = 16;
@@ -211,8 +252,13 @@ const PRESETS = {
     name: '사용자 지정'
   }
 };
-let activePreset = 'handwriting'; // Default preset: handwriting (자연스러운 손글씨)
+let activePreset = 'handwriting';
 let layoutSettings = { ...PRESETS.handwriting };
+
+// Hangeul syllable table constants
+const CHOSEONG = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+const JUNGSEONG = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'];
+const JONGSEONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 
 // DOM elements
 let drawCanvas, guideCanvas, gridCanvas;
@@ -223,7 +269,7 @@ let chIndicator;
 let progressBar, progressFill, statusText;
 let drawingModal;
 
-// 3. Initialize Application
+// Initialize Application
 window.addEventListener('DOMContentLoaded', () => {
   initDOM();
   loadSavedDrawings();
@@ -283,7 +329,7 @@ function loadOpenCV() {
   document.head.appendChild(script);
 }
 
-// 4. Local Storage state management
+// Local Storage state management
 function loadSavedDrawings() {
   try {
     const saved = localStorage.getItem('jamocraft2_drawings');
@@ -331,7 +377,7 @@ function updateStatsBadges() {
   document.getElementById('statDefaultCount').textContent = defaultCount;
 }
 
-// 5. Drawing Canvas Controllers
+// Drawing Canvas Controllers
 function setupCanvas() {
   drawCtx.lineCap = 'round';
   drawCtx.lineJoin = 'round';
@@ -487,17 +533,25 @@ function renderGraphemeGrid() {
       openDrawingModal(char);
     });
     
-    // Append to corresponding container
-    if (TEMPLATE_PAGE1_CHARS.includes(char) || ADDITIONAL_CHARS.includes(char)) {
-      hangeulGrid.appendChild(card);
-    } else if (/[A-Z]/.test(char)) {
-      upperGrid.appendChild(card);
-    } else if (/[a-z]/.test(char)) {
-      lowerGrid.appendChild(card);
-    } else if (/[0-9]/.test(char)) {
-      numbersGrid.appendChild(card);
+    // Append to corresponding container based on template sections
+    if (TEMPLATE_PAGE1_CHARS.includes(char)) {
+      // Hangeul characters are in Page 1, check if Hangeul or Symbol
+      if (/[\uac00-\ud7a3]/.test(char)) {
+        hangeulGrid.appendChild(card);
+      } else {
+        symbolsGrid.appendChild(card); // FIXED: symbolsGrid.appendChild(card) instead of symbolsGrid.appendChild(char)
+      }
     } else {
-      symbolsGrid.appendChild(card);
+      // Page 2
+      if (/[A-Z]/.test(char)) {
+        upperGrid.appendChild(card);
+      } else if (/[a-z]/.test(char)) {
+        lowerGrid.appendChild(card);
+      } else if (/[0-9]/.test(char)) {
+        numbersGrid.appendChild(card);
+      } else {
+        symbolsGrid.appendChild(card); // FIXED: symbolsGrid.appendChild(card)
+      }
     }
   });
   
@@ -539,7 +593,7 @@ function logStatus(message, isError = false) {
   logEl.scrollTop = logEl.scrollHeight;
 }
 
-// 8. OpenCV perspective warping & slicing logic
+// OpenCV perspective warping & slicing logic
 function processTemplateImage(imageElement, pageNum) {
   if (!cvLoaded) {
     alert("OpenCV.js 모듈이 로드되지 않았습니다. 잠시만 기다린 뒤 시도해 주세요.");
@@ -779,7 +833,7 @@ function scaleTracedPath(dString, imgW, imgH) {
   return result;
 }
 
-// 9. Drawing Modal Overlay Controller
+// Drawing Modal Overlay Controller
 function openDrawingModal(char) {
   activeChar = char;
   activeCategory = BASIC_CONSONANTS.includes(char) ? 'consonant' : (BASIC_VOWELS.includes(char) ? 'vowel' : 'custom');
@@ -789,7 +843,7 @@ function openDrawingModal(char) {
   
   document.getElementById('modalCharTitle').textContent = `'${char}' 드로잉 패드`;
   
-  let descText = "마우스나 터치펜으로 획을 그려 글꼴을 디자인하세요.";
+  let descText = "마우스나 터치펜으로 획을 그려 글씨를 만드세요.";
   if (drawings[char] && drawings[char].type === 'svg') {
     descText = "⚠️ 템플릿 스캔으로 생성된 자소입니다. 지우거나 획을 추가하여 교정할 수 있습니다.";
   }
@@ -808,7 +862,7 @@ function closeDrawingModal() {
   renderGraphemeGrid();
 }
 
-// 10. Dynamic Jamo Extraction Algorithm
+// Dynamic Jamo Extraction Algorithm
 function extractPart(drawing, partType) {
   if (!drawing) return null;
   
@@ -900,28 +954,40 @@ function centerComponent(component, partType) {
 }
 
 function getDynamicJamo(jamo, role) {
-  const mapping = JAMO_MAP[jamo];
-  if (!mapping) {
-    return getCompositeDrawing(jamo);
-  }
-  
-  if (BASIC_CONSONANTS.includes(jamo)) {
-    const refChar = role === 'cho-vert' ? mapping.vert : mapping.horiz;
-    const refDrawing = drawings[refChar];
-    if (refDrawing) {
-      const part = role === 'cho-vert' ? 'left' : 'top';
-      const extracted = extractPart(refDrawing, part);
-      if (extracted && (extracted.type === 'svg' ? extracted.data.trim() : extracted.data.length) > 0) {
-        return centerComponent(extracted, part);
+  if (role === 'jong') {
+    const refChar = JONG_MAP[jamo];
+    if (refChar) {
+      const refDrawing = drawings[refChar];
+      if (refDrawing) {
+        const extracted = extractPart(refDrawing, 'bottom');
+        if (extracted && (extracted.type === 'svg' ? extracted.data.trim() : extracted.data.length) > 0) {
+          return centerComponent(extracted, 'bottom');
+        }
       }
     }
-  } else if (BASIC_VOWELS.includes(jamo)) {
-    const refChar = mapping.ref;
-    const refDrawing = drawings[refChar];
-    if (refDrawing) {
-      const extracted = extractPart(refDrawing, mapping.part);
-      if (extracted && (extracted.type === 'svg' ? extracted.data.trim() : extracted.data.length) > 0) {
-        return centerComponent(extracted, mapping.part);
+    const mapping = JAMO_MAP[jamo];
+    if (mapping) {
+      const refCharDefault = mapping.ref || mapping.vert;
+      const refDrawing = drawings[refCharDefault];
+      if (refDrawing) {
+        const part = mapping.part || 'left';
+        const extracted = extractPart(refDrawing, part);
+        if (extracted && (extracted.type === 'svg' ? extracted.data.trim() : extracted.data.length) > 0) {
+          return centerComponent(extracted, part);
+        }
+      }
+    }
+  } else {
+    const mapping = JAMO_MAP[jamo];
+    if (mapping) {
+      const refChar = mapping.ref || (role === 'cho-vert' ? mapping.vert : mapping.horiz);
+      const refDrawing = drawings[refChar];
+      if (refDrawing) {
+        const part = mapping.part || (role === 'cho-vert' ? 'left' : 'top');
+        const extracted = extractPart(refDrawing, part);
+        if (extracted && (extracted.type === 'svg' ? extracted.data.trim() : extracted.data.length) > 0) {
+          return centerComponent(extracted, part);
+        }
       }
     }
   }
@@ -930,7 +996,7 @@ function getDynamicJamo(jamo, role) {
   return { type: 'strokes', data: DEFAULT_STROKES[jamo] || [] };
 }
 
-// 11. Stroke coordinates transformations
+// Stroke coordinates transformations
 function transformStrokes(strokes, scaleX, scaleY, offsetX, offsetY) {
   return strokes.map(stroke => 
     stroke.map(p => [
@@ -1022,7 +1088,7 @@ function getCompositeDrawing(char) {
   if (char === 'ㅞ') return composeOverlapVowels('ㅜ', 'ㅔ');
   
   if (char === 'ㄳ') return composeDoubleJongseongs('ㄱ', 'ㅅ');
-  if (char === 'ㄵ') return composeDoubleJongseongs('ㄴ', 'ㅈ');
+  if (char === 'ㅈ') return composeDoubleJongseongs('ㄴ', 'ㅈ'); // fallback composite final consonants
   if (char === 'ㄶ') return composeDoubleJongseongs('ㄴ', 'ㅎ');
   if (char === 'ㄺ') return composeDoubleJongseongs('ㄹ', 'ㄱ');
   if (char === 'ㄻ') return composeDoubleJongseongs('ㄹ', 'ㅁ');
@@ -1095,7 +1161,7 @@ function getDefaultGlyphPath(char) {
   return "";
 }
 
-// 12. Syllable Layout & Assembly Engine (Cho + Jung + Jong)
+// Syllable Layout & Assembly Engine (Cho + Jung + Jong)
 function assembleSyllableDrawing(cho, jung, jong) {
   const vIndex = JUNGSEONG.indexOf(jung);
   const hasJong = !!jong;
@@ -1103,7 +1169,6 @@ function assembleSyllableDrawing(cho, jung, jong) {
   const isVertical = [0, 1, 2, 3, 4, 5, 6, 7, 20].includes(vIndex);
   const isHorizontal = [8, 12, 13, 17, 18].includes(vIndex);
   
-  // Extract Jamo components dynamically
   const choDraw = getDynamicJamo(cho, isVertical ? 'cho-vert' : 'cho-horiz');
   const jungDraw = getDynamicJamo(jung, 'jung');
   const jongDraw = jong ? getDynamicJamo(jong, 'jong') : null;
@@ -1115,7 +1180,6 @@ function assembleSyllableDrawing(cho, jung, jong) {
     layoutType = isVertical ? 1 : (isHorizontal ? 2 : 3);
   }
   
-  // Slider multipliers
   const cSX = layoutSettings.choScaleX;
   const cSY = layoutSettings.choScaleY;
   const cOX = layoutSettings.choOffsetX;
@@ -1146,39 +1210,36 @@ function assembleSyllableDrawing(cho, jung, jong) {
   };
   
   switch(layoutType) {
-    case 1: // Cho + Vertical Vowel (e.g. 가)
+    case 1:
       addComponent(choDraw, cSX * 0.5, cSY * 0.9, cOX + 20, cOY + 25);
       addComponent(jungDraw, vSX * 0.5, vSY * 1.0, vOX + 256, vOY + 0);
       break;
       
-    case 2: // Cho + Horizontal Vowel (e.g. 고)
+    case 2:
       addComponent(choDraw, cSX * 0.75, cSY * 0.5, cOX + 64, cOY + 20);
       addComponent(jungDraw, vSX * 0.85, vSY * 0.5, vOX + 38, vOY + 256);
       break;
       
-    case 3: // Cho + Combined Vowel (e.g. 과)
+    case 3:
       addComponent(choDraw, cSX * 0.5, cSY * 0.5, cOX + 20, cOY + 20);
       addComponent(jungDraw, vSX * 0.9, vSY * 0.9, vOX + 25, vOY + 25);
       break;
       
-    case 4: // Cho + Vertical Vowel + Jong (e.g. 각)
+    case 4:
       addComponent(choDraw, cSX * 0.45, cSY * 0.55, cOX + 20, cOY + 10);
       addComponent(jungDraw, vSX * 0.45, vSY * 0.65, vOX + 256, vOY + 0);
-      // Fixed Jongseong vertical scale and offset (tSY * 0.45, Y offset: 290)
       addComponent(jongDraw, tSX * 0.7, tSY * 0.45, tOX + 76, tOY + 290);
       break;
       
-    case 5: // Cho + Horizontal Vowel + Jong (e.g. 곡)
+    case 5:
       addComponent(choDraw, cSX * 0.65, cSY * 0.45, cOX + 90, cOY + 10);
       addComponent(jungDraw, vSX * 0.75, vSY * 0.45, vOX + 64, vOY + 190);
-      // Fixed Jongseong (tSY * 0.45, Y offset: 300)
       addComponent(jongDraw, tSX * 0.65, tSY * 0.45, tOX + 90, tOY + 300);
       break;
       
-    case 6: // Cho + Combined Vowel + Jong (e.g. 관)
+    case 6:
       addComponent(choDraw, cSX * 0.45, cSY * 0.45, cOX + 20, cOY + 10);
       addComponent(jungDraw, vSX * 0.8, vSY * 0.6, vOX + 50, vOY + 10);
-      // Fixed Jongseong (tSY * 0.45, Y offset: 300)
       addComponent(jongDraw, tSX * 0.6, tSY * 0.45, tOX + 100, tOY + 300);
       break;
   }
@@ -1186,7 +1247,7 @@ function assembleSyllableDrawing(cho, jung, jong) {
   return composedPaths;
 }
 
-// 13. Path Compilation & Vector Scaling Utilities
+// Path Compilation & Vector Scaling Utilities
 function parseAndScaleSVGPath(dString) {
   const path = new opentype.Path();
   const regex = /([MLQZCSHVI])\s*([^MLQZCSHVI]*)/gi;
@@ -1311,7 +1372,7 @@ function buildOutlinePath(composedPaths, fontRadius) {
   return combinedPath;
 }
 
-// 14. Fast Preview Font Generator
+// Fast Preview Font Generator
 function generatePreviewFont() {
   const previewText = previewTextarea.value + "다람쥐헌쳇바퀴에타고파동해물과백두산이마르고닳도록강남스타일ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ@#$%&";
   const uniqueChars = new Set();
@@ -1429,7 +1490,7 @@ function generatePreviewFont() {
   }
 }
 
-// 15. Full TTF Font Compiler
+// Full TTF Font Compiler
 function compileFontProcess() {
   const btnGen = document.getElementById('btnGenerate');
   const btnDown = document.getElementById('btnDownload');
@@ -1536,7 +1597,7 @@ function finalizeFontCompilation(glyphsList) {
   setTimeout(() => {
     try {
       compiledFont = new opentype.Font({
-        familyName: `JamoCraft_${activePreset}`,
+        familyName: `모두의폰트_${activePreset}`,
         styleName: 'Regular',
         unitsPerEm: 1000,
         ascender: 800,
@@ -1579,7 +1640,7 @@ function finalizeFontCompilation(glyphsList) {
   }, 100);
 }
 
-// 16. PDF Template Generator (Print document)
+// PDF Template Generator (Print document)
 function exportDrawingsToPDF() {
   const container = document.getElementById('printTemplateContainer');
   container.innerHTML = ''; // clear previous
@@ -1608,7 +1669,6 @@ function exportDrawingsToPDF() {
     label.textContent = `${String(idx+1).padStart(3, '0')}: ${char}`;
     cell.appendChild(label);
     
-    // Render drawing if exists
     const d = drawings[char];
     if (d) {
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -1695,11 +1755,10 @@ function exportDrawingsToPDF() {
   page2.appendChild(grid2);
   container.appendChild(page2);
   
-  // Trigger window print dialog
   window.print();
 }
 
-// 17. Setup UI Event Listeners
+// Setup UI Event Listeners
 function setupEventListeners() {
   const getCoordinates = (e) => {
     const rect = drawCanvas.getBoundingClientRect();
@@ -1925,7 +1984,6 @@ function setupEventListeners() {
     }
   });
   
-  // PDF download click listener
   document.getElementById('btnDownloadPdf').addEventListener('click', exportDrawingsToPDF);
   
   previewTextarea.addEventListener('input', () => {
@@ -2014,4 +2072,3 @@ function setPresetActive(presetName) {
   const activeBtn = document.getElementById('btnPreset_' + presetName);
   if (activeBtn) activeBtn.classList.add('active');
 }
-

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>모두의 폰트 생성기 - 내 손글씨로 만드는 나만의 한글 폰트</title>
   <meta name="description" content="손글씨 템플릿 업로드 또는 직접 그리기를 통해 완성형 한글 폰트를 만드는 브라우저 폰트 생성기">
-  <link rel="stylesheet" href="style.css?v=2.0.4">
+  <link rel="stylesheet" href="style.css?v=2.0.5">
 
   <!-- opentype.js library from CDN -->
   <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
@@ -126,13 +126,13 @@
               <div class="grid-stats">
                 <span class="stat-badge scanned">스캔 완료: <strong id="statScannedCount">0</strong>자</span>
                 <span class="stat-badge drawn">웹 그리기: <strong id="statDrawnCount">0</strong>자</span>
-                <span class="stat-badge default">가이드 대체: <strong id="statDefaultCount">156</strong>자</span>
+                <span class="stat-badge default">가이드 대체: <strong id="statDefaultCount">144</strong>자</span>
               </div>
             </div>
           </div>
 
           <div class="characters-grid-scroll">
-            <h3 class="grid-group-title">한글 자모 대표 세트 (84자)</h3>
+            <h3 class="grid-group-title">한글 대표 음절 세트 (66자)</h3>
             <div id="gridHangeul" class="characters-grid">
               <!-- Hangeul characters grid populated by JS -->
             </div>
@@ -152,7 +152,7 @@
               <!-- 0-9 grid -->
             </div>
 
-            <h3 class="grid-group-title">문장 부호 및 기호 (10자)</h3>
+            <h3 class="grid-group-title">문장 부호 및 기호 (16자)</h3>
             <div id="gridSymbols" class="characters-grid">
               <!-- Symbols grid -->
             </div>
@@ -416,7 +416,7 @@ Hello 모두의 폰트 생성기! !?@#$%&</textarea>
   <!-- ================= HIDDEN PRINT TEMPLATE FOR PDF DOWNLOAD ================= -->
   <div id="printTemplateContainer" class="print-only"></div>
 
-  <script src="app.js?v=2.0.4"></script>
+  <script src="app.js?v=2.0.5"></script>
 </body>
 
 </html>
