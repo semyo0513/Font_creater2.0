@@ -1272,6 +1272,41 @@ input[type="range"]::-webkit-slider-thumb:hover {
   max-height: 180px;
 }
 
+/* Font name setting */
+.font-name-field {
+  margin-bottom: 0.75rem;
+}
+
+.font-name-field label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.font-name-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  background: #08090f;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.font-name-field input:focus {
+  outline: 2px solid #6366f1;
+  outline-offset: 1px;
+}
+
+.font-name-field p {
+  margin-top: 0.35rem;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
 /* Footer compiling panel */
 .compile-panel {
   padding: 1.25rem;

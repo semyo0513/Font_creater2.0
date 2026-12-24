@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>모두의 폰트 생성기 - 내 손글씨로 만드는 나만의 한글 폰트</title>
   <meta name="description" content="손글씨 템플릿 업로드 또는 직접 그리기를 통해 완성형 한글 폰트를 만드는 브라우저 폰트 생성기">
-  <link rel="stylesheet" href="style.css?v=3.0.0">
+  <link rel="stylesheet" href="style.css?v=3.1.0">
 
   <!-- 글자 추출 · 자소 분리/조합 · TrueType 생성 엔진 -->
-  <script src="font-engine.js?v=3.0.0"></script>
+  <script src="font-engine.js?v=3.1.0"></script>
 </head>
 
 <body>
@@ -323,6 +323,12 @@ Hello 모두의 폰트 생성기! !?@#$%&</textarea>
         </div>
         <div class="compile-status-text" id="statusText"></div>
 
+        <div class="font-name-field">
+          <label for="fontNameInput">폰트 이름</label>
+          <input type="text" id="fontNameInput" maxlength="30" autocomplete="off" spellcheck="false">
+          <p>한글·워드 등의 글꼴 목록과 파일 이름에 표시됩니다. (최대 30자)</p>
+        </div>
+
         <button id="btnGenerate" class="btn-action btn-primary">
           ⚙️ 전체 폰트 생성하기 (11,172자)
         </button>
@@ -414,7 +420,7 @@ Hello 모두의 폰트 생성기! !?@#$%&</textarea>
   <!-- ================= HIDDEN PRINT TEMPLATE FOR PDF DOWNLOAD ================= -->
   <div id="printTemplateContainer" class="print-only"></div>
 
-  <script src="app.js?v=3.0.0"></script>
+  <script src="app.js?v=3.1.0"></script>
 </body>
 
 </html>

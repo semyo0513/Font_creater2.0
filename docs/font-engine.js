@@ -1063,7 +1063,11 @@
       .u32((1 << 19) | 1).u32(0).u16(450).u16(640).u16(0).u16(32).u16(1);
 
     const recs = [];
-    const ps = (family + '-' + style).replace(/[^A-Za-z0-9-]/g, '');
+    // PostScript 이름은 영문/숫자만 허용되므로, 한글 이름은 고유한 코드로 바꿔 다른 폰트와 겹치지 않게 한다.
+    let hash = 0;
+    for (const c of family) hash = (hash * 31 + c.codePointAt(0)) >>> 0;
+    const ascii = family.replace(/[^A-Za-z0-9]/g, '');
+    const ps = (/[^\x20-\x7e]/.test(family) || !ascii ? `ModuFont${ascii.slice(0, 30)}${hash.toString(16)}` : ascii) + '-' + style;
     const names = (fam) => [[1, fam], [2, style], [3, `${ps};${t}`], [4, fam], [5, 'Version 1.000'], [6, ps]];
     names(family).forEach(([id, s]) => recs.push([3, 1, 0x409, id, s]));
     names(familyKo).forEach(([id, s]) => recs.push([3, 1, 0x412, id, s]));

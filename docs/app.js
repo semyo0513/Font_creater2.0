@@ -218,6 +218,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setupCanvas();
   setupSliders();
   setupPresetButtons();
+  setupFontName();
   setupTabControls();
   renderGrid();
   renderGraphemeGrid();
@@ -880,15 +881,43 @@ const FONT_NAMES = {
   custom: ['ModuFont Custom', '모두의폰트 사용자지정']
 };
 
+const FONT_NAME_KEY = 'jamocraft3_fontName';
+let compiledGlyphs = null;
+let compiledName = '';
+let compiledPreset = '';
+
+// 사용자가 정한 이름. 비워 두면 프리셋 기본 이름을 쓴다.
+function getFontNames(preset) {
+  const custom = document.getElementById('fontNameInput').value
+    .normalize('NFC').replace(/[\u0000-\u001f\u007f\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().replace(/^\.+|\.+$/g, '').trim();
+  return custom ? [custom, custom] : (FONT_NAMES[preset] || FONT_NAMES.custom);
+}
+
+// 현재 이름으로 TTF를 만든다. 이름만 바뀌었다면 글자를 다시 조합하지 않는다.
+function packFont() {
+  const [family, familyKo] = getFontNames(compiledPreset);
+  const buffer = FontEngine.buildTTF(compiledGlyphs, { family, familyKo });
+  window.compiledFontBlob = new Blob([buffer], { type: 'font/ttf' });
+  compiledName = familyKo;
+  return buffer;
+}
+
+function setupFontName() {
+  const input = document.getElementById('fontNameInput');
+  try { input.value = localStorage.getItem(FONT_NAME_KEY) || ''; } catch (e) { /* 저장소 사용 불가 */ }
+  input.addEventListener('input', () => {
+    try { localStorage.setItem(FONT_NAME_KEY, input.value); } catch (e) { /* 저장소 사용 불가 */ }
+  });
+}
+
 function finalizeFontCompilation(glyphs, fail) {
   statusText.textContent = 'TrueType 파일 패키지 패킹 중...';
   
   setTimeout(() => {
     try {
-      const [family, familyKo] = FONT_NAMES[activePreset] || FONT_NAMES.custom;
-      const buffer = FontEngine.buildTTF(glyphs, { family, familyKo });
-      window.compiledFontBlob = new Blob([buffer], { type: 'font/ttf' });
-      showPreviewFont(buffer);
+      compiledGlyphs = glyphs;
+      compiledPreset = activePreset;
+      showPreviewFont(packFont());
       
       statusText.textContent = '폰트 생성이 완료되었습니다!';
       progressFill.style.backgroundColor = '#10b981';
@@ -1245,13 +1274,14 @@ function setupEventListeners() {
 
     setTimeout(() => {
       try {
+        if (getFontNames(compiledPreset)[1] !== compiledName) packFont(); // 생성 후 이름을 바꾼 경우
         const blob = window.compiledFontBlob;
         progressFill.style.width = '100%';
         statusText.textContent = '다운로드가 시작되었습니다!';
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `모두의폰트생성기_${activePreset}_${new Date().toISOString().slice(0, 10)}.ttf`;
+        a.download = `${compiledName}.ttf`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -1353,6 +1383,7 @@ function applyPreset(presetName) {
 
 function setPresetActive(presetName) {
   activePreset = presetName;
+  document.getElementById('fontNameInput').placeholder = (FONT_NAMES[presetName] || FONT_NAMES.custom)[1];
   document.querySelectorAll('.btn-preset').forEach(btn => btn.classList.remove('active'));
   const activeBtn = document.getElementById('btnPreset_' + presetName);
   if (activeBtn) activeBtn.classList.add('active');
