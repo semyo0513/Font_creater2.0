@@ -1267,36 +1267,36 @@ function assembleSyllableDrawing(cho, jung, jong) {
   
   switch(layoutType) {
     case 1:
-      addComponent(choDraw, cSX * 0.5, cSY * 0.9, cOX + 20, cOY + 25);
-      addComponent(jungDraw, vSX * 0.5, vSY * 1.0, vOX + 256, vOY + 0);
+      addComponent(choDraw, cSX * 0.58, cSY * 0.88, cOX + 15, cOY + 25);
+      addComponent(jungDraw, vSX * 0.55, vSY * 0.96, vOX + 225, vOY + 10);
       break;
       
     case 2:
-      addComponent(choDraw, cSX * 0.75, cSY * 0.5, cOX + 64, cOY + 20);
-      addComponent(jungDraw, vSX * 0.85, vSY * 0.5, vOX + 38, vOY + 256);
+      addComponent(choDraw, cSX * 0.78, cSY * 0.56, cOX + 56, cOY + 15);
+      addComponent(jungDraw, vSX * 0.88, vSY * 0.52, vOX + 30, vOY + 235);
       break;
       
     case 3:
-      addComponent(choDraw, cSX * 0.5, cSY * 0.5, cOX + 20, cOY + 20);
-      addComponent(jungDraw, vSX * 0.9, vSY * 0.9, vOX + 25, vOY + 25);
+      addComponent(choDraw, cSX * 0.52, cSY * 0.52, cOX + 25, cOY + 20);
+      addComponent(jungDraw, vSX * 0.92, vSY * 0.92, vOX + 20, vOY + 20);
       break;
       
     case 4:
-      addComponent(choDraw, cSX * 0.45, cSY * 0.55, cOX + 20, cOY + 10);
-      addComponent(jungDraw, vSX * 0.45, vSY * 0.65, vOX + 256, vOY + 0);
-      addComponent(jongDraw, tSX * 0.7, tSY * 0.45, tOX + 76, tOY + 290);
+      addComponent(choDraw, cSX * 0.54, cSY * 0.58, cOX + 15, cOY + 10);
+      addComponent(jungDraw, vSX * 0.52, vSY * 0.62, vOX + 230, vOY + 5);
+      addComponent(jongDraw, tSX * 0.74, tSY * 0.46, tOX + 66, tOY + 275);
       break;
       
     case 5:
-      addComponent(choDraw, cSX * 0.65, cSY * 0.45, cOX + 90, cOY + 10);
-      addComponent(jungDraw, vSX * 0.75, vSY * 0.45, vOX + 64, vOY + 190);
-      addComponent(jongDraw, tSX * 0.65, tSY * 0.45, tOX + 90, tOY + 300);
+      addComponent(choDraw, cSX * 0.72, cSY * 0.44, cOX + 72, cOY + 10);
+      addComponent(jungDraw, vSX * 0.84, vSY * 0.42, vOX + 40, vOY + 175);
+      addComponent(jongDraw, tSX * 0.72, tSY * 0.44, tOX + 72, tOY + 285);
       break;
       
     case 6:
-      addComponent(choDraw, cSX * 0.45, cSY * 0.45, cOX + 20, cOY + 10);
-      addComponent(jungDraw, vSX * 0.8, vSY * 0.6, vOX + 50, vOY + 10);
-      addComponent(jongDraw, tSX * 0.6, tSY * 0.45, tOX + 100, tOY + 300);
+      addComponent(choDraw, cSX * 0.48, cSY * 0.48, cOX + 25, cOY + 10);
+      addComponent(jungDraw, vSX * 0.86, vSY * 0.62, vOX + 35, vOY + 10);
+      addComponent(jongDraw, tSX * 0.70, tSY * 0.44, tOX + 76, tOY + 285);
       break;
   }
   
@@ -1465,7 +1465,7 @@ function generatePreviewFont() {
   }));
   
   const fontRadius = (brushSize / 2) * (800 / 512);
-  const widthSpacing = 1000 + (layoutSettings.letterSpacing || 0);
+  const widthSpacing = Math.max(200, 1000 + (layoutSettings.letterSpacing || 0));
   
   uniqueChars.forEach(char => {
     const code = char.charCodeAt(0);
@@ -1579,7 +1579,7 @@ function compileFontProcess() {
   }));
   
   const fontRadius = (brushSize / 2) * (800 / 512);
-  const widthSpacing = 1000 + (layoutSettings.letterSpacing || 0);
+  const widthSpacing = Math.max(200, 1000 + (layoutSettings.letterSpacing || 0));
   
   const baseCodes = new Set();
   Object.keys(COMPAT_JAMO_MAP).forEach(code => {
@@ -1660,7 +1660,7 @@ function finalizeFontCompilation(glyphsList) {
   setTimeout(() => {
     try {
       compiledFont = new opentype.Font({
-        familyName: `모두의폰트_${activePreset}`,
+        familyName: `ModuFont_${activePreset}`,
         styleName: 'Regular',
         unitsPerEm: 1000,
         ascender: 800,
@@ -1672,7 +1672,8 @@ function finalizeFontCompilation(glyphsList) {
       progressFill.style.backgroundColor = '#10b981';
       
       const buffer = compiledFont.toArrayBuffer();
-      const blob = new Blob([buffer], { type: 'font/opentype' });
+      const blob = new Blob([buffer], { type: 'font/ttf' });
+      window.compiledFontBlob = blob;
       if (fontBlobUrl) URL.revokeObjectURL(fontBlobUrl);
       fontBlobUrl = URL.createObjectURL(blob);
       
@@ -1754,10 +1755,12 @@ function exportDrawingsToPDF() {
     if (d) {
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("viewBox", "0 0 512 512");
-      svg.className = "print-cell-svg";
+      svg.setAttribute("class", "print-cell-svg");
       
       let pathD = "";
-      if (d.type === 'svg' && d.data) {
+      if (Array.isArray(d) && d.length > 0) {
+        pathD = strokeToSVGPathString(d);
+      } else if (d.type === 'svg' && d.data) {
         pathD = d.data;
       } else if (d.type === 'strokes' && d.data && d.data.length > 0) {
         pathD = strokeToSVGPathString(d.data);
@@ -1809,10 +1812,12 @@ function exportDrawingsToPDF() {
     if (d) {
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("viewBox", "0 0 512 512");
-      svg.className = "print-cell-svg";
+      svg.setAttribute("class", "print-cell-svg");
       
       let pathD = "";
-      if (d.type === 'svg' && d.data) {
+      if (Array.isArray(d) && d.length > 0) {
+        pathD = strokeToSVGPathString(d);
+      } else if (d.type === 'svg' && d.data) {
         pathD = d.data;
       } else if (d.type === 'strokes' && d.data && d.data.length > 0) {
         pathD = strokeToSVGPathString(d.data);
@@ -2051,18 +2056,43 @@ function setupEventListeners() {
   document.getElementById('btnGenerate').addEventListener('click', compileFontProcess);
   
   document.getElementById('btnDownload').addEventListener('click', () => {
-    if (compiledFont) {
-      const buffer = compiledFont.toArrayBuffer();
-      const blob = new Blob([buffer], { type: 'font/opentype' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `모두의폰트생성기_${activePreset}_${new Date().toISOString().slice(0, 10)}.ttf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
+    if (!compiledFont && !window.compiledFontBlob) return;
+    const btnDown = document.getElementById('btnDownload');
+    const origText = btnDown.innerHTML;
+    btnDown.disabled = true;
+    btnDown.innerHTML = '⏳ TTF 파일 준비 중...';
+    progressBar.style.display = 'block';
+    progressFill.style.width = '50%';
+    statusText.textContent = 'TTF 파일 다운로드 준비 중...';
+
+    setTimeout(() => {
+      try {
+        let blob = window.compiledFontBlob;
+        if (!blob && compiledFont) {
+          const buffer = compiledFont.toArrayBuffer();
+          blob = new Blob([buffer], { type: 'font/ttf' });
+          window.compiledFontBlob = blob;
+        }
+        progressFill.style.width = '100%';
+        statusText.textContent = '다운로드가 시작되었습니다!';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `모두의폰트생성기_${activePreset}_${new Date().toISOString().slice(0, 10)}.ttf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } finally {
+        btnDown.disabled = false;
+        btnDown.innerHTML = origText;
+        setTimeout(() => {
+          progressBar.style.display = 'none';
+          progressFill.style.width = '0%';
+          statusText.textContent = '';
+        }, 2000);
+      }
+    }, 30);
   });
   
   document.getElementById('btnDownloadPdf').addEventListener('click', exportDrawingsToPDF);

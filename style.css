@@ -1478,11 +1478,12 @@ canvas {
 }
 
 @media print {
-  body * {
-    display: none !important;
+  @page {
+    size: A4 portrait;
+    margin: 0;
   }
-  #printTemplateContainer, #printTemplateContainer * {
-    display: block !important;
+  body > *:not(#printTemplateContainer) {
+    display: none !important;
   }
   #printTemplateContainer {
     display: block !important;
@@ -1499,6 +1500,9 @@ canvas {
     margin: 0;
     background: #ffffff !important;
     overflow: hidden;
+  }
+  .print-page:last-child {
+    page-break-after: auto;
   }
   /* Corner markers: 7mm black squares, 5mm from page bounds */
   .print-marker {
