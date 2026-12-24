@@ -1004,20 +1004,80 @@ function extractPart(drawing, partType) {
   return null;
 }
 
-function centerComponent(component, partType) {
-  let dx = 0;
-  let dy = 0;
-  
-  if (partType === 'left') dx = 100;    // Shift left consonant right to center
-  if (partType === 'right') dx = -100;  // Shift right vowel left to center
-  if (partType === 'top') dy = 100;     // Shift top consonant down to center
-  if (partType === 'bottom') dy = -100; // Shift bottom vowel up to center
-  
+function getComponentBounds(component) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  if (!component) return null;
+
+  if (component.type === 'strokes' && Array.isArray(component.data)) {
+    component.data.forEach(stroke => {
+      if (!Array.isArray(stroke)) return;
+      stroke.forEach(p => {
+        if (p[0] < minX) minX = p[0];
+        if (p[0] > maxX) maxX = p[0];
+        if (p[1] < minY) minY = p[1];
+        if (p[1] > maxY) maxY = p[1];
+      });
+    });
+  } else if (component.type === 'svg' && component.data) {
+    const subpaths = getSVGPathNormalizedSubpaths(component.data);
+    subpaths.forEach(sub => {
+      sub.forEach(cmd => {
+        const pts = [];
+        if (cmd.x !== undefined && cmd.y !== undefined) pts.push([cmd.x, cmd.y]);
+        if (cmd.x1 !== undefined && cmd.y1 !== undefined) pts.push([cmd.x1, cmd.y1]);
+        if (cmd.x2 !== undefined && cmd.y2 !== undefined) pts.push([cmd.x2, cmd.y2]);
+        pts.forEach(([x, y]) => {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        });
+      });
+    });
+  }
+
+  if (minX === Infinity) return null;
+  return {
+    minX, minY, maxX, maxY,
+    width: Math.max(1, maxX - minX),
+    height: Math.max(1, maxY - minY),
+    cx: (minX + maxX) / 2,
+    cy: (minY + maxY) / 2
+  };
+}
+
+function centerComponent(component, partType, role = '') {
+  const bounds = getComponentBounds(component);
+  if (!bounds) return component;
+
+  // Normalize component into a centered 420x420 box inside 512x512 canvas
+  const targetSize = 420;
+  let scaleX = targetSize / bounds.width;
+  let scaleY = targetSize / bounds.height;
+
+  // Preserve aspect ratio with gentle clamping so thin strokes (like 'ㅣ' or 'ㅡ') don't explode
+  const uniformScale = Math.min(scaleX, scaleY, 2.2);
+  let finalSX = uniformScale;
+  let finalSY = uniformScale;
+
+  // Role-specific shape adaptation: horizontal-vowel chosung ('고', '구') is wider & flatter than vertical-vowel ('가')
+  if (role === 'cho-horiz') {
+    finalSX *= 1.12;
+    finalSY *= 0.84;
+  }
+
+  const newCx = bounds.cx * finalSX;
+  const newCy = bounds.cy * finalSY;
+  const dx = 256 - newCx;
+  const dy = 256 - newCy;
+
   if (component.type === 'strokes') {
-    const shifted = transformStrokes(component.data, 1.0, 1.0, dx, dy);
+    const shifted = transformStrokes(component.data, finalSX, finalSY, dx, dy);
     return { type: 'strokes', data: shifted };
   } else {
-    const shifted = transformSVGPath(component.data, 1.0, 1.0, dx, dy);
+    const offX = (dx + (256 * finalSX)) - 256;
+    const offY = (dy + (256 * finalSY)) - 256;
+    const shifted = transformSVGPath(component.data, finalSX, finalSY, offX, offY);
     return { type: 'svg', data: shifted };
   }
 }
@@ -1042,7 +1102,7 @@ function getDynamicJamo(jamo, role) {
         const part = mapping.part || 'left';
         const extracted = extractPart(refDrawing, part);
         if (extracted && (extracted.type === 'svg' ? extracted.data.trim() : extracted.data.length) > 0) {
-          return centerComponent(extracted, part);
+          return centerComponent(extracted, part, role);
         }
       }
     }
@@ -1055,14 +1115,15 @@ function getDynamicJamo(jamo, role) {
         const part = mapping.part || (role === 'cho-vert' ? 'left' : 'top');
         const extracted = extractPart(refDrawing, part);
         if (extracted && (extracted.type === 'svg' ? extracted.data.trim() : extracted.data.length) > 0) {
-          return centerComponent(extracted, part);
+          return centerComponent(extracted, part, role);
         }
       }
     }
   }
   
   // Default strokes fallback
-  return { type: 'strokes', data: DEFAULT_STROKES[jamo] || [] };
+  const fallback = { type: 'strokes', data: DEFAULT_STROKES[jamo] || [] };
+  return centerComponent(fallback, '', role);
 }
 
 // Stroke coordinates transformations
@@ -1582,11 +1643,14 @@ function compileFontProcess() {
   const widthSpacing = Math.max(200, 1000 + (layoutSettings.letterSpacing || 0));
   
   const baseCodes = new Set();
+  baseCodes.add(32); // Ensure space (U+0020) is always present
   Object.keys(COMPAT_JAMO_MAP).forEach(code => {
-    baseCodes.add(parseInt(code));
+    const c = parseInt(code);
+    if (c < 0xAC00 || c > 0xD7A3) baseCodes.add(c);
   });
   ALL_CHARS.forEach(char => {
-    baseCodes.add(char.charCodeAt(0));
+    const c = char.charCodeAt(0);
+    if (c < 0xAC00 || c > 0xD7A3) baseCodes.add(c);
   });
   
   baseCodes.forEach(code => {
@@ -1659,13 +1723,25 @@ function finalizeFontCompilation(glyphsList) {
   
   setTimeout(() => {
     try {
+      // Deduplicate by unicode and sort ascending (keeping .notdef at index 0) for valid cmap Format 4
+      const notdef = glyphsList[0];
+      const seen = new Set();
+      const sortedGlyphs = glyphsList
+        .slice(1)
+        .filter(g => {
+          if (typeof g.unicode !== 'number' || g.unicode <= 0 || seen.has(g.unicode)) return false;
+          seen.add(g.unicode);
+          return true;
+        })
+        .sort((a, b) => a.unicode - b.unicode);
+
       compiledFont = new opentype.Font({
         familyName: `ModuFont_${activePreset}`,
         styleName: 'Regular',
         unitsPerEm: 1000,
         ascender: 800,
         descender: -200,
-        glyphs: glyphsList
+        glyphs: [notdef, ...sortedGlyphs]
       });
       
       statusText.textContent = '폰트 생성이 완료되었습니다!';
