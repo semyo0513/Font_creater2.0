@@ -6,12 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>모두의 폰트 생성기 - 내 손글씨로 만드는 나만의 한글 폰트</title>
   <meta name="description" content="손글씨 템플릿 업로드 또는 직접 그리기를 통해 완성형 한글 폰트를 만드는 브라우저 폰트 생성기">
-  <link rel="stylesheet" href="style.css?v=2.0.6">
+  <link rel="stylesheet" href="style.css?v=3.0.0">
 
-  <!-- opentype.js library from CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
-  <!-- ImageTracer.js for client-side vectorization -->
-  <script src="imagetracer.js"></script>
+  <!-- 글자 추출 · 자소 분리/조합 · TrueType 생성 엔진 -->
+  <script src="font-engine.js?v=3.0.0"></script>
 </head>
 
 <body>
@@ -65,12 +63,12 @@
               <p>스마트폰 카메라로 수평을 잘 맞추어 밝은 곳에서 촬영한 이미지를 업로드해 주세요.</p>
 
               <div class="upload-field-group">
-                <label for="uploadPage1" class="upload-label">Page 1 업로드 (가 ~ 니, 72자)</label>
+                <label for="uploadPage1" class="upload-label">Page 1 업로드 (가 ~ 갛 · 문장부호, 72칸)</label>
                 <input type="file" id="uploadPage1" accept="image/*" class="file-input">
               </div>
 
               <div class="upload-field-group">
-                <label for="uploadPage2" class="upload-label">Page 2 업로드 (A ~ &, 72자)</label>
+                <label for="uploadPage2" class="upload-label">Page 2 업로드 (A ~ ₩, 72칸)</label>
                 <input type="file" id="uploadPage2" accept="image/*" class="file-input">
               </div>
             </div>
@@ -116,7 +114,7 @@
         <div class="drawing-grid-container">
           <div class="grid-header">
             <div>
-              <h2 class="view-title">전체 156자 글자 목록 그리드</h2>
+              <h2 class="view-title">전체 143자 글자 목록 그리드</h2>
               <p class="view-subtitle">타일을 클릭하면 드로잉 패드가 팝업되어 직접 그리거나 편집할 수 있습니다.</p>
             </div>
             <div class="grid-actions-wrapper" style="display: flex; align-items: center; gap: 1rem;">
@@ -126,7 +124,7 @@
               <div class="grid-stats">
                 <span class="stat-badge scanned">스캔 완료: <strong id="statScannedCount">0</strong>자</span>
                 <span class="stat-badge drawn">웹 그리기: <strong id="statDrawnCount">0</strong>자</span>
-                <span class="stat-badge default">가이드 대체: <strong id="statDefaultCount">144</strong>자</span>
+                <span class="stat-badge default">가이드 대체: <strong id="statDefaultCount">143</strong>자</span>
               </div>
             </div>
           </div>
@@ -152,7 +150,7 @@
               <!-- 0-9 grid -->
             </div>
 
-            <h3 class="grid-group-title">문장 부호 및 기호 (16자)</h3>
+            <h3 class="grid-group-title">문장 부호 및 기호 (15자)</h3>
             <div id="gridSymbols" class="characters-grid">
               <!-- Symbols grid -->
             </div>
@@ -416,7 +414,7 @@ Hello 모두의 폰트 생성기! !?@#$%&</textarea>
   <!-- ================= HIDDEN PRINT TEMPLATE FOR PDF DOWNLOAD ================= -->
   <div id="printTemplateContainer" class="print-only"></div>
 
-  <script src="app.js?v=2.0.6"></script>
+  <script src="app.js?v=3.0.0"></script>
 </body>
 
 </html>
