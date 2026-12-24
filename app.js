@@ -746,9 +746,16 @@ function processTemplateImage(imageElement, pageNum) {
     
     const imgData = tempCtx.getImageData(0, 0, cropW, cropH);
     const data = imgData.data;
+    let minGray = 255, maxGray = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const g = 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
+      if (g < minGray) minGray = g;
+      if (g > maxGray) maxGray = g;
+    }
+    const adaptiveThresh = (maxGray - minGray > 30) ? Math.min(185, Math.max(90, (minGray + maxGray) * 0.55)) : 140;
     for (let i = 0; i < data.length; i += 4) {
       const grayVal = 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
-      const thresholdVal = grayVal < 140 ? 0 : 255;
+      const thresholdVal = grayVal < adaptiveThresh ? 0 : 255;
       data[i] = thresholdVal;
       data[i+1] = thresholdVal;
       data[i+2] = thresholdVal;
@@ -1370,15 +1377,15 @@ function parseAndScaleSVGPath(dString) {
   if (!dString) return path;
   
   const subpaths = getSVGPathNormalizedSubpaths(dString);
-  const tx = (x) => ((x / 512) * 800 + 100);
-  const ty = (y) => ((1.0 - y / 512) * 800 - 100);
+  const tx = (x) => Math.round((x / 512) * 800 + 100);
+  const ty = (y) => Math.round((1.0 - y / 512) * 800 - 100);
   
   subpaths.forEach(sub => {
     sub.forEach(cmd => {
-      if (cmd.type === 'M') path.moveTo(tx(cmd.x), ty(cmd.y));
-      else if (cmd.type === 'L') path.lineTo(tx(cmd.x), ty(cmd.y));
-      else if (cmd.type === 'Q') path.quadraticCurveTo(tx(cmd.x1), ty(cmd.y1), tx(cmd.x), ty(cmd.y));
-      else if (cmd.type === 'C') path.bezierCurveTo(tx(cmd.x1), ty(cmd.y1), tx(cmd.x2), ty(cmd.y2), tx(cmd.x), ty(cmd.y));
+      if (cmd.type === 'M' && Number.isFinite(cmd.x) && Number.isFinite(cmd.y)) path.moveTo(tx(cmd.x), ty(cmd.y));
+      else if (cmd.type === 'L' && Number.isFinite(cmd.x) && Number.isFinite(cmd.y)) path.lineTo(tx(cmd.x), ty(cmd.y));
+      else if (cmd.type === 'Q' && Number.isFinite(cmd.x1) && Number.isFinite(cmd.y1) && Number.isFinite(cmd.x) && Number.isFinite(cmd.y)) path.quadraticCurveTo(tx(cmd.x1), ty(cmd.y1), tx(cmd.x), ty(cmd.y));
+      else if (cmd.type === 'C' && Number.isFinite(cmd.x1) && Number.isFinite(cmd.y1) && Number.isFinite(cmd.x2) && Number.isFinite(cmd.y2) && Number.isFinite(cmd.x) && Number.isFinite(cmd.y)) path.bezierCurveTo(tx(cmd.x1), ty(cmd.y1), tx(cmd.x2), ty(cmd.y2), tx(cmd.x), ty(cmd.y));
       else if (cmd.type === 'Z') path.close();
     });
   });
