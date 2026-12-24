@@ -769,6 +769,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 #warpPreviewCanvas {
+  width: auto;
+  height: auto;
   max-width: 100%;
   max-height: 42vh;
   object-fit: contain;

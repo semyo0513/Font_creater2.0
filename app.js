@@ -729,7 +729,13 @@ function processTemplateImage(imageElement, pageNum) {
     if (idx >= 72) {
       logStatus(`Page ${pageNum} 자소 벡터 추출 및 동기화 완료!`);
       saveDrawings();
-      generatePreviewFont();
+      setTimeout(() => {
+        try {
+          generatePreviewFont();
+        } catch (e) {
+          console.error('Preview font generation error:', e);
+        }
+      }, 20);
       return;
     }
     
@@ -1529,7 +1535,7 @@ function generatePreviewFont() {
   notdefPath.close();
   
   glyphsList.push(new opentype.Glyph({
-    name: '.notdef', unicode: 0, advanceWidth: 1000, path: notdefPath
+    name: '.notdef', advanceWidth: 1000, path: notdefPath
   }));
   
   const fontRadius = (brushSize / 2) * (800 / 512);
@@ -1643,7 +1649,7 @@ function compileFontProcess() {
   notdefPath.close();
   
   glyphsList.push(new opentype.Glyph({
-    name: '.notdef', unicode: 0, advanceWidth: 1000, path: notdefPath
+    name: '.notdef', advanceWidth: 1000, path: notdefPath
   }));
   
   const fontRadius = (brushSize / 2) * (800 / 512);
